@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EquipControl Pro - Gestão Inteligente de Equipamentos</title>
+<script>
+(function(){try{if(localStorage.getItem('ec_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#fff;--surface2:#eceae4;--border:#d8d5cc;
+  --accent:#0a2d6e;--red:#1560bd;--green:#2d6a4f;--green-bg:#d8f3dc;
+  --red-bg:#dbeafe;--orange:#ca6702;--orange-bg:#fff3cd;
+  --blue:#1565c0;--blue-bg:#e3f0ff;--text:#1a1a2e;--text2:#6b6860;--text3:#9e9b94;
+  --head:'Syne',sans-serif;--body:'DM Sans',sans-serif;--r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;}
+
+/* ── LOGIN ── */
+#login-screen{position:fixed;inset:0;background:#0a2d6e;z-index:9000;display:flex;align-items:center;justify-content:center;}
+#login-screen.hidden{display:none;}
+.login-box{background:#ffffff;border-radius:16px;padding:44px 48px;width:100%;max-width:440px;box-shadow:0 32px 80px rgba(0,0,0,.4);}
+.login-logo{font-family:var(--head);font-size:26px;font-weight:800;color:var(--accent);letter-spacing:-1px;margin-bottom:6px;}
+.login-logo em{color:var(--red);font-style:normal;}
+.login-sub{font-size:13px;color:var(--text2);margin-bottom:28px;}
+.login-fg{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.login-fg label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);}
+.login-fg input{background:var(--bg);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--body);font-size:14px;padding:11px 14px;outline:none;width:100%;transition:border-color .15s;}
+.login-fg input:focus{border-color:#0a2d6e;background:#fff;}
+.login-btn{width:100%;background:#0a2d6e;color:#fff;border:none;border-radius:8px;font-family:var(--head);font-size:14px;font-weight:700;padding:14px;cursor:pointer;margin-top:8px;transition:background .15s;}
+.login-btn:hover{background:#0d3d91;}
+.login-err{background:var(--red-bg);border:1px solid #fca5a5;border-radius:7px;color:#c1121f;font-size:13px;padding:10px 14px;margin-top:12px;display:none;}
+.login-err.show{display:block;}
+.login-footer{text-align:center;margin-top:20px;font-size:11px;color:var(--text3);}
+
+/* ── HEADER ── */
+header{background:var(--accent);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:72px;position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--head);font-size:20px;font-weight:800;color:#fff;letter-spacing:-1px;}
+.logo em{color:#e63946;font-style:normal;}
+.hright{display:flex;align-items:center;gap:12px;}
+.hpills{display:flex;gap:8px;}
+.pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:20px;color:#fff;font-size:12px;padding:4px 12px;}
+.pill b{color:#ffd166;}
+.user-badge{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:5px 14px 5px 5px;cursor:default;}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:#1560bd;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:12px;font-weight:800;color:#fff;}
+.user-info{display:flex;flex-direction:column;line-height:1.2;}
+.user-name{font-size:12px;font-weight:600;color:#fff;}
+.user-role{font-size:10px;color:rgba(255,255,255,.6);}
+.logout-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#fff;cursor:pointer;font-size:11px;font-family:var(--head);font-weight:600;padding:5px 10px;transition:background .15s;}
+.logout-btn:hover{background:rgba(21,96,189,.4);}
+
+/* ── NAV ── */
+nav{background:var(--surface);border-bottom:2px solid var(--border);display:flex;padding:0 40px;overflow-x:auto;}
+nav button{background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--text2);font-family:var(--head);font-size:13px;font-weight:600;padding:16px 20px;cursor:pointer;transition:all .2s;letter-spacing:.3px;white-space:nowrap;}
+nav button:hover{color:var(--accent);}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent);}
+nav button:disabled{opacity:.35;cursor:not-allowed;}
+
+/* ── LAYOUT ── */
+main{max-width:1320px;margin:0 auto;padding:32px 40px;}
+.section{display:none;}.section.active{display:block;}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;}
+.ph h1{font-family:var(--head);font-size:26px;font-weight:800;line-height:1;}
+.ph p{color:var(--text2);font-size:13px;margin-top:5px;}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:28px;}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px 26px;position:relative;overflow:hidden;}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--bc,var(--accent));}
+.sc .lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:8px;}
+.sc .val{font-family:var(--head);font-size:36px;font-weight:800;line-height:1;}
+.sc .sub{font-size:12px;color:var(--text3);margin-top:4px;}
+
+/* ── PANEL ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:28px;margin-bottom:22px;}
+.ptitle{font-family:var(--head);font-size:14px;font-weight:700;letter-spacing:.3px;margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+.ptitle em{color:var(--accent);font-style:normal;}
+
+/* ── FORM ── */
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);}
+.fg input,.fg select,.fg textarea{background:var(--bg);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--body);font-size:14px;padding:11px 14px;transition:border-color .15s;outline:none;width:100%;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:#0a2d6e;background:#fff;}
+.fg input:disabled,.fg select:disabled,.fg textarea:disabled{opacity:.5;cursor:not-allowed;}
+.fg textarea{resize:vertical;min-height:72px;}
+.fg select option{background:#fff;}
+.fg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;}
+.s2{grid-column:span 2;}.s3{grid-column:span 3;}
+
+/* ── BUTTONS ── */
+.btn{border:none;border-radius:8px;cursor:pointer;font-family:var(--head);font-size:13px;font-weight:700;padding:10px 20px;transition:all .15s;letter-spacing:.3px;display:inline-flex;align-items:center;gap:6px;}
+.btn-dark{background:var(--accent);color:#fff;}.btn-dark:hover{background:#0d3d91;}
+.btn-red{background:var(--accent);color:#fff;}.btn-red:hover{background:#0d3d91;}
+.btn-ghost{background:transparent;color:var(--text);border:1.5px solid var(--border);}.btn-ghost:hover{border-color:var(--red);color:var(--red);}
+.btn-green{background:var(--green-bg);color:var(--green);border:1px solid #95d5b2;}.btn-green:hover{background:#b7e4c7;}
+.btn-sm{padding:5px 12px;font-size:11px;}
+.btn{white-space:nowrap;}
+.acts{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;}
+.btn-ic{padding:0 9px;min-width:36px;height:34px;justify-content:center;align-items:center;}
+.btn-del{font-size:19px;line-height:1;}
+.btn-ic:not(.btn-del){font-size:15px;line-height:1;}
+.tcompact thead th{padding-left:10px;padding-right:10px;}
+.tcompact tbody td{padding-left:10px;padding-right:10px;}
+.chip-tag{display:block;font-size:11px;color:var(--text2);margin-top:2px;white-space:nowrap;}
+.chip-cell{font-size:12px;line-height:1.35;white-space:nowrap;}
+.chip-cell b{font-family:'Courier New',monospace;font-size:12px;}
+.chip-cell small{display:block;color:var(--text2);font-size:11px;font-weight:600;}
+.chip-no{color:var(--text3,#94a3b8);font-size:12px;}
+.fg-sub{margin-top:10px;}
+/* Tabela de equipamentos: compacta para caber no enquadramento (sem barra de rolagem) */
+.teq{table-layout:auto;}
+.teq thead th{padding:10px 6px;letter-spacing:.4px;font-size:10px !important;}
+.teq tbody td{padding:10px 6px;font-size:12px;}
+.teq .thumb,.teq .tph{width:38px;height:38px;}
+.teq .mono{font-size:11px;overflow-wrap:anywhere;word-break:break-all;min-width:84px;}
+.teq .chip-cell{white-space:normal;}
+.teq .chip-cell b{font-size:11px;}
+.teq .acts{gap:4px;}
+.teq .btn-ic{min-width:32px;height:32px;padding:0 6px;}
+.teq th:last-child,.teq td:last-child{width:1%;white-space:nowrap;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;}
+
+/* ── TABLE ── */
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;padding:11px 16px;background:var(--surface2);color:var(--text2);font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;border-bottom:2px solid var(--border);white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--surface2);transition:background .1s;}
+tbody tr:hover{background:var(--bg);}
+tbody td{padding:13px 16px;vertical-align:middle;}
+.mono{font-family:'Courier New',monospace;font-size:12px;font-weight:600;}
+
+/* ── BADGES ── */
+.badge{display:inline-block;border-radius:20px;font-size:11px;font-weight:700;padding:3px 10px;}
+.b-green{background:var(--green-bg);color:var(--green);}
+.b-red{background:var(--red-bg);color:#c1121f;}
+.b-orange{background:var(--orange-bg);color:var(--orange);}
+.b-blue{background:var(--blue-bg);color:var(--blue);}
+.b-gray{background:var(--surface2);color:var(--text2);}
+.b-purple{background:#ede9fe;color:#5b21b6;}
+
+/* ── SEARCH ── */
+.sr{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.sr input{flex:1;min-width:180px;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--body);font-size:13px;padding:9px 14px;outline:none;}
+.sr input:focus{border-color:var(--red);}
+.sr select{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--body);font-size:13px;padding:9px 12px;outline:none;}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(26,26,46,.6);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:14px;max-width:920px;width:96%;max-height:92vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.25);}
+.mhead{padding:22px 26px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.mhead h2{font-family:var(--head);font-size:17px;font-weight:800;}
+.mclose{background:var(--surface2);border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px;color:var(--text2);display:flex;align-items:center;justify-content:center;}
+.mbody{padding:26px;}
+
+/* ── FOTO ── */
+.foto-area{border:2px dashed var(--border);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:border-color .2s;min-height:120px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;}
+.foto-area:hover{border-color:var(--red);}
+.fprev{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.fprev img{width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border);}
+.thumb{width:44px;height:44px;border-radius:6px;object-fit:cover;border:1px solid var(--border);}
+.tph{width:44px;height:44px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:20px;}
+
+/* ── MISC ── */
+.sep{border:none;border-top:1.5px solid var(--surface2);margin:18px 0;}
+.empty{text-align:center;padding:48px;color:var(--text2);}
+.empty-icon{font-size:42px;margin-bottom:10px;}
+#toast{position:fixed;bottom:28px;right:28px;font-family:var(--head);font-weight:700;font-size:13px;padding:13px 22px;border-radius:10px;z-index:9999;display:none;box-shadow:0 8px 32px rgba(0,0,0,.2);}
+
+/* ── PERFIL BADGES ── */
+.role-admin{background:#fde8ea;color:#c1121f;border:1px solid #fca5a5;}
+.role-operador{background:var(--blue-bg);color:var(--blue);border:1px solid #93c5fd;}
+.role-visualizador{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+
+/* ── LOG ── */
+.log-row-login{background:#f0fdf4;}
+.log-row-logout{background:#fafafa;}
+.log-row-criar{background:#eff6ff;}
+.log-row-excluir{background:#fff1f2;}
+.log-row-editar{background:#fffbeb;}
+
+/* ── CAUTELA PRINT ── */
+@media print{
+  body,html{background:#fff!important;color:#000!important;}
+  .np{display:none!important;}
+  header,nav,main{display:none!important;}
+  #parea{display:block!important;}
+}
+#parea{display:none;}
+.cdoc{font-family:'DM Sans',Arial,sans-serif;color:#000;background:#fff;padding:32px 40px;max-width:800px;margin:0 auto;border:2px solid #111;}
+.ctop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #111;padding-bottom:14px;margin-bottom:18px;}
+.cemp{font-family:'Syne',Arial,sans-serif;font-size:22px;font-weight:800;}
+.cright{text-align:right;}
+.ctipo{font-family:'Syne',Arial,sans-serif;font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:2px;}
+.cnum{font-size:11px;color:#666;margin-top:2px;font-family:monospace;}
+.csec{margin-bottom:16px;}
+.cst{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#888;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:10px;}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;}
+.cgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 20px;}
+.cf label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#999;display:block;margin-bottom:2px;}
+.cf span{font-size:13px;display:block;border-bottom:1px solid #ccc;padding-bottom:3px;min-height:20px;font-weight:500;}
+.cfoto{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+.cfoto img{width:90px;height:90px;object-fit:cover;border:1px solid #ccc;border-radius:4px;}
+.cobs{border:1px solid #ccc;border-radius:4px;padding:10px;min-height:50px;font-size:13px;}
+.cassin{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:36px;}
+.cabox{border-top:1.5px solid #111;padding-top:6px;}
+.cabox label{font-size:9px;text-transform:uppercase;font-weight:700;color:#888;letter-spacing:.5px;}
+.cabox p{font-size:12px;margin-top:2px;}
+.cfooter{text-align:center;margin-top:22px;font-size:9px;color:#bbb;border-top:1px solid #eee;padding-top:10px;}
+
+/* ===== MELHORIAS VISUAIS MODERNAS ===== */
+body{
+  background: linear-gradient(135deg,#eef2ff 0%,#f8fafc 40%,#dbeafe 100%) !important;
+}
+
+header{
+  background: linear-gradient(90deg,#0a2d6e,#1560bd) !important;
+  box-shadow:0 10px 30px rgba(0,0,0,.15);
+}
+
+.logo{
+  font-size:24px !important;
+  letter-spacing:-0.5px;
+}
+
+nav{
+  backdrop-filter: blur(12px);
+  background: rgba(255,255,255,.92) !important;
+  box-shadow:0 4px 18px rgba(0,0,0,.05);
+}
+
+nav button.active{
+  background:#e0e7ff;
+  border-radius:10px 10px 0 0;
+}
+
+.panel,.sc,.modal,.login-box{
+  border:none !important;
+  box-shadow:0 12px 40px rgba(15,23,42,.08);
+  transition:all .25s ease;
+}
+
+.panel:hover,.sc:hover{
+  transform:translateY(-3px);
+  box-shadow:0 18px 45px rgba(15,23,42,.12);
+}
+
+.sc{
+  background:linear-gradient(145deg,#ffffff,#f8fafc);
+}
+
+.sc .val{
+  color:#0a2d6e;
+}
+
+.btn{
+  border-radius:12px !important;
+  padding:12px 22px !important;
+  box-shadow:0 6px 16px rgba(21,96,189,.15);
+}
+
+.btn-dark,.btn-red{
+  background:linear-gradient(135deg,#0a2d6e,#1560bd) !important;
+}
+
+.btn:hover{
+  transform:translateY(-2px);
+}
+
+.fg input,.fg select,.fg textarea,.sr input,.sr select{
+  border-radius:12px !important;
+  background:#fff !important;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.04);
+}
+
+.fg input:focus,.fg select:focus,.fg textarea:focus{
+  box-shadow:0 0 0 4px rgba(37,99,235,.15);
+}
+
+table{
+  border-radius:16px;
+  overflow:hidden;
+  background:#fff;
+}
+
+thead th{
+  background:linear-gradient(90deg,#eff6ff,#dbeafe) !important;
+  color:#0f172a !important;
+  font-size:11px !important;
+}
+
+tbody tr{
+  transition:all .2s ease;
+}
+
+tbody tr:hover{
+  background:#eff6ff !important;
+  transform:scale(1.002);
+}
+
+.badge{
+  padding:6px 12px !important;
+  border-radius:999px !important;
+  font-size:10px !important;
+  letter-spacing:.3px;
+}
+
+.login-box{
+  background:rgba(255,255,255,.97) !important;
+  backdrop-filter:blur(18px);
+}
+
+#login-screen{
+  background:linear-gradient(135deg,#0a2d6e,#1d4ed8,#60a5fa) !important;
+}
+
+::-webkit-scrollbar{
+  width:10px;
+}
+
+::-webkit-scrollbar-thumb{
+  background:#93c5fd;
+  border-radius:10px;
+}
+
+::-webkit-scrollbar-track{
+  background:#e5e7eb;
+}
+
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+
+<style>
+.logo-wrap{
+    display:flex;
+    align-items:center;
+    gap:14px;
+}
+
+.logo-icon{
+    width:48px;
+    height:48px;
+    border-radius:14px;
+    background:linear-gradient(135deg,#2563eb,#1e3a8a);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    font-size:22px;
+    box-shadow:0 8px 22px rgba(37,99,235,.35);
+}
+
+.logo-text{
+    display:flex;
+    flex-direction:column;
+    line-height:1;
+}
+
+.logo-title{
+    font-size:22px;
+    font-weight:800;
+    color:white;
+    font-family:'Syne',sans-serif;
+}
+
+.logo-title span{
+    color:#93c5fd;
+}
+
+.logo-subtitle{
+    font-size:11px;
+    color:rgba(255,255,255,.7);
+    letter-spacing:.8px;
+    margin-top:5px;
+}
+
+header{
+    backdrop-filter:blur(16px);
+}
+
+.panel::before{
+    content:'';
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:4px;
+    background:linear-gradient(90deg,#2563eb,#60a5fa);
+    border-radius:12px 12px 0 0;
+}
+
+.panel{
+    position:relative;
+    overflow:hidden;
+}
+
+.stats{
+    margin-top:10px;
+}
+
+.sc::after{
+    content:'';
+    position:absolute;
+    right:-20px;
+    bottom:-20px;
+    width:100px;
+    height:100px;
+    background:rgba(37,99,235,.05);
+    border-radius:50%;
+}
+
+tbody tr td{
+    border-bottom:1px solid rgba(226,232,240,.7);
+}
+
+/* ===== BOTÃO DE TEMA ===== */
+.theme-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:50%;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;padding:0;transition:background .15s,transform .2s;}
+.theme-btn:hover{background:rgba(255,255,255,.22);transform:rotate(15deg);}
+.theme-btn svg{width:17px;height:17px;display:block;}
+.theme-btn .ico-moon{display:none;}
+html[data-theme="dark"] .theme-btn .ico-sun{display:none;}
+html[data-theme="dark"] .theme-btn .ico-moon{display:block;}
+html[data-theme="dark"] .theme-btn{color:#ffd166;}
+
+/* ===== MODO NOTURNO (somente em tela; impressão continua clara) ===== */
+@media screen{
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b1220;--surface:#111a2e;--surface2:#1a2540;--border:#2a3855;
+  --accent:#3b82f6;--red:#60a5fa;--green:#6ee7a8;--green-bg:#0f2f23;
+  --red-bg:#14284d;--orange:#fbbf55;--orange-bg:#3a2a0c;
+  --blue:#8ec1ff;--blue-bg:#142a4d;--text:#e6ebf6;--text2:#a3afc7;--text3:#74829e;
+}
+html[data-theme="dark"] body{background:linear-gradient(135deg,#0a1020 0%,#0d1526 45%,#0b1a33 100%) !important;color:var(--text);}
+html[data-theme="dark"] header{background:linear-gradient(90deg,#071733,#0f3a7a) !important;box-shadow:0 10px 30px rgba(0,0,0,.45);}
+html[data-theme="dark"] nav{background:rgba(15,23,42,.92) !important;border-bottom-color:var(--border);box-shadow:0 4px 18px rgba(0,0,0,.35);}
+html[data-theme="dark"] nav button:hover{color:#93c5fd;}
+html[data-theme="dark"] nav button.active{background:#172554;color:#93c5fd;border-bottom-color:#60a5fa;}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .sc,html[data-theme="dark"] .modal{background:var(--surface);box-shadow:0 12px 40px rgba(0,0,0,.4);color:var(--text);}
+html[data-theme="dark"] .sc{background:linear-gradient(145deg,#111a2e,#0f1829);}
+html[data-theme="dark"] .sc .val{color:#93c5fd;}
+html[data-theme="dark"] .sc::after{background:rgba(96,165,250,.06);}
+html[data-theme="dark"] .ptitle em{color:#93c5fd;}
+html[data-theme="dark"] .ph h1{color:var(--text);}
+/* tabelas */
+html[data-theme="dark"] table{background:var(--surface);}
+html[data-theme="dark"] thead th{background:linear-gradient(90deg,#16233f,#1a2c52) !important;color:#cbd8f0 !important;border-bottom-color:var(--border);}
+html[data-theme="dark"] tbody tr{border-bottom-color:var(--border);}
+html[data-theme="dark"] tbody tr:hover{background:#16223d !important;}
+html[data-theme="dark"] tbody tr td{border-bottom-color:rgba(42,56,85,.8);}
+/* campos */
+html[data-theme="dark"] .fg input,html[data-theme="dark"] .fg select,html[data-theme="dark"] .fg textarea,
+html[data-theme="dark"] .sr input,html[data-theme="dark"] .sr select{background:#0e1627 !important;color:var(--text);border-color:var(--border);box-shadow:inset 0 1px 3px rgba(0,0,0,.35);}
+html[data-theme="dark"] .fg input:focus,html[data-theme="dark"] .fg select:focus,html[data-theme="dark"] .fg textarea:focus{background:#0e1627 !important;border-color:#60a5fa;box-shadow:0 0 0 4px rgba(96,165,250,.2);}
+html[data-theme="dark"] .fg select option,html[data-theme="dark"] .sr select option{background:#0e1627;color:var(--text);}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#64748b;}
+html[data-theme="dark"] input[type="datetime-local"],html[data-theme="dark"] input[type="date"]{color-scheme:dark;}
+/* botões */
+html[data-theme="dark"] .btn-dark,html[data-theme="dark"] .btn-red{background:#2563eb;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35);}
+html[data-theme="dark"] .btn-dark:hover,html[data-theme="dark"] .btn-red:hover{background:#1d4ed8;}
+html[data-theme="dark"] .btn-ghost{background:rgba(255,255,255,.03);color:var(--text);border-color:var(--border);box-shadow:none;}
+html[data-theme="dark"] .btn-ghost:hover{border-color:#60a5fa;color:#93c5fd;}
+html[data-theme="dark"] .btn-green{background:var(--green-bg);color:var(--green);border-color:#1f6b4a;box-shadow:none;}
+html[data-theme="dark"] .btn-green:hover{background:#14402f;}
+html[data-theme="dark"] .btn-del{color:#ff8a94 !important;border-color:#7f2a35 !important;}
+html[data-theme="dark"] .btn-del:hover{background:rgba(239,68,68,.12);}
+/* badges */
+html[data-theme="dark"] .badge{background-clip:padding-box;}
+html[data-theme="dark"] .b-red{color:#ff8a94;}
+html[data-theme="dark"] .b-purple{background:#2a1f55;color:#c4b5fd;}
+html[data-theme="dark"] .role-admin{background:#3a1520;color:#ff8a94;border-color:#7f2a35;}
+html[data-theme="dark"] .role-operador{border-color:#2b5aa5;}
+/* modais / misc */
+html[data-theme="dark"] .overlay{background:rgba(2,6,16,.72);}
+html[data-theme="dark"] .mhead{border-bottom-color:var(--border);}
+html[data-theme="dark"] .mclose{background:var(--surface2);color:var(--text2);}
+html[data-theme="dark"] .foto-area{border-color:var(--border);}
+html[data-theme="dark"] .foto-area:hover{border-color:#60a5fa;}
+html[data-theme="dark"] .tph,html[data-theme="dark"] .thumb{background:var(--surface2);border-color:var(--border);}
+html[data-theme="dark"] .sep{border-top-color:var(--border);}
+html[data-theme="dark"] .empty{color:var(--text2);}
+html[data-theme="dark"] .chip-no{color:var(--text3);}
+html[data-theme="dark"] .login-box{background:rgba(15,23,42,.97) !important;}
+html[data-theme="dark"] .login-fg input{background:#0e1627;color:var(--text);border-color:var(--border);}
+html[data-theme="dark"] .login-fg input:focus{background:#0e1627;border-color:#60a5fa;}
+html[data-theme="dark"] .login-fg label,html[data-theme="dark"] .login-sub,html[data-theme="dark"] .login-footer{color:var(--text2);}
+html[data-theme="dark"] .login-logo{color:var(--text);}
+html[data-theme="dark"] .login-err{background:#3a1520;border-color:#7f2a35;color:#ff8a94;}
+html[data-theme="dark"] ::-webkit-scrollbar-track{background:#0b1220;}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#334a75;}
+/* linhas de log */
+html[data-theme="dark"] .log-row-login{background:#0f2a1f;}
+html[data-theme="dark"] .log-row-logout{background:#141c2e;}
+html[data-theme="dark"] .log-row-criar{background:#10264a;}
+html[data-theme="dark"] .log-row-excluir{background:#33141c;}
+html[data-theme="dark"] .log-row-editar{background:#33270f;}
+/* blocos com cor fixa escrita direto no HTML */
+html[data-theme="dark"] .panel[style*="background:#eff6ff"]{background:#10264a !important;border-color:#2b5aa5 !important;}
+html[data-theme="dark"] [style*="background:#fff"]:not(.cdoc):not(.cdoc *){background:var(--surface) !important;}
+html[data-theme="dark"] [style*="background:#f"]:not(.cdoc *):not(#parea *){background:var(--surface2) !important;}
+html[data-theme="dark"] [style*="#c1121f"]:not(.cdoc *){color:#ff8a94 !important;}
+/* documento da cautela continua branco (é o papel que será impresso) */
+html[data-theme="dark"] .cdoc{background:#fff;color:#000;}
+}
+</style>
+
+</head>
+<body>
+
+<div style="position:fixed;top:-120px;right:-120px;width:300px;height:300px;
+background:rgba(59,130,246,.18);filter:blur(70px);border-radius:50%;z-index:-1;"></div>
+<div style="position:fixed;bottom:-120px;left:-120px;width:300px;height:300px;
+background:rgba(37,99,235,.18);filter:blur(70px);border-radius:50%;z-index:-1;"></div>
+
+
+<!-- ══════════ TELA DE LOGIN ══════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Equip<em>Control</em></div>
+    <div class="login-sub">Sistema de Gestão de Equipamentos de TI</div>
+    <div class="login-fg"><label>Usuário</label><input type="text" id="l-user" placeholder="Digite seu usuário" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="login-fg"><label>Senha</label><input type="password" id="l-pass" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="login-err" id="l-err">Usuário ou senha incorretos.</div>
+    <div class="login-footer">EquipControl v2.0 · Todos os acessos são registrados</div>
+  </div>
+</div>
+
+<!-- ÁREA DE IMPRESSÃO -->
+<div id="parea"></div>
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="np">
+  
+<div class="logo-wrap">
+    <div class="logo-icon">
+        <i class="fa-solid fa-laptop"></i>
+    </div>
+    <div class="logo-text">
+        <div class="logo-title">Equip<span>Control</span></div>
+        <div class="logo-subtitle">GESTÃO DE EQUIPAMENTOS</div>
+    </div>
+</div>
+
+  <div class="hright">
+    <div class="hpills">
+      <div class="pill">Total: <b id="ht">0</b></div>
+      <div class="pill">Em Uso: <b id="hu">0</b></div>
+      <div class="pill">Manutenção: <b id="hm">0</b></div>
+    </div>
+    <div class="user-badge">
+      <div class="user-avatar" id="hdr-avatar">?</div>
+      <div class="user-info">
+        <span class="user-name" id="hdr-nome">—</span>
+        <span class="user-role" id="hdr-perfil">—</span>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Sair</button>
+    <button class="theme-btn" id="theme-toggle" onclick="toggleTheme()" type="button" title="Ativar modo noturno" aria-label="Alternar modo noturno">
+      <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M5.3 18.7l1.9-1.9M16.8 7.2l1.9-1.9"/></svg>
+      <svg class="ico-moon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ══════════ NAV ══════════ -->
+<nav class="np">
+  <button class="active" onclick="goNav('dashboard',this)">📊 Dashboard</button>
+  <button id="nav-equip" onclick="goNav('equipamentos',this)">🖥️ Equipamentos</button>
+  <button id="nav-mov" onclick="goNav('movimentacao',this)">↔️ Movimentação</button>
+  <button id="nav-caut" onclick="goNav('cautelas',this)">📋 Cautelas</button>
+  <button id="nav-man" onclick="goNav('manutencao',this)">🔧 Manutenção</button>
+  <button id="nav-users" onclick="goNav('usuarios',this)">👥 Usuários</button>
+  <button id="nav-logs" onclick="goNav('logs',this)">🔍 Logs</button>
+</nav>
+
+<main class="np">
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="section active" id="sec-dashboard">
+  <div class="ph"><div><h1>Dashboard</h1><p>Visão geral do parque de TI</p></div></div>
+  <div class="stats">
+    <div class="sc" style="--bc:#1a1a2e"><div class="lbl">Total</div><div class="val" id="dtot">0</div><div class="sub">equipamentos</div></div>
+    <div class="sc" style="--bc:#2d6a4f"><div class="lbl">Disponíveis</div><div class="val" style="color:var(--green)" id="ddis">0</div><div class="sub">prontos para entrega</div></div>
+    <div class="sc" style="--bc:#1565c0"><div class="lbl">Em Uso</div><div class="val" style="color:var(--blue)" id="duso">0</div><div class="sub">com colaboradores</div></div>
+    <div class="sc" style="--bc:#ca6702"><div class="lbl">Manutenção</div><div class="val" style="color:var(--orange)" id="dman">0</div><div class="sub">aguardando retorno</div></div>
+    <div class="sc" style="--bc:#e63946"><div class="lbl">Cautelas</div><div class="val" style="color:var(--red)" id="dcau">0</div><div class="sub">geradas</div></div>
+    <div class="sc" style="--bc:#9e9b94"><div class="lbl">Movimentações</div><div class="val" id="dmov">0</div><div class="sub">registradas</div></div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">⏱ Últimas <em>Movimentações</em></div>
+    <div class="tw"><table>
+      <thead><tr><th>Data/Hora</th><th>Tipo</th><th>Equipamento</th><th>Patrimônio</th><th>Colaborador/Destino</th><th>Operador</th></tr></thead>
+      <tbody id="dtbody"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ══════════ EQUIPAMENTOS ══════════ -->
+<div class="section" id="sec-equipamentos">
+  <div class="ph">
+    <div><h1>Equipamentos</h1><p>Inventário de ativos de TI</p></div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn btn-green" id="btn-modelo-excel" onclick="baixarModeloExcel()">📄 Baixar modelo Excel</button>
+      <button class="btn btn-ghost" id="btn-importar-eq" onclick="document.getElementById('import-eq-xlsx').click()">⬆️ Importar Excel</button>
+      <button class="btn btn-red" id="btn-novo-eq" onclick="novoEq()">+ Novo Equipamento</button>
+      <input type="file" id="import-eq-xlsx" accept=".xlsx,.xls" style="display:none" onchange="importarEquipamentosExcel(this)">
+    </div>
+  </div>
+  <div class="sr">
+    <input type="text" id="eqs" placeholder="Buscar por patrimônio, série, marca, modelo, chip, operadora..." oninput="renderEq()">
+    <select id="eqf" onchange="renderEq()"><option value="">Todos os status</option><option>Disponível</option><option>Em Uso</option><option>Manutenção</option></select>
+    <select id="eqtf" onchange="renderEq()"><option value="">Todos os tipos</option><option>Notebook</option><option>Desktop</option><option>Monitor</option><option>Impressora</option><option>Tablet</option><option>Celular</option><option>Roteador</option><option>Switch</option><option>Nobreak</option><option>Outro</option></select>
+  </div>
+  <div class="tw"><table class="tcompact teq">
+    <thead><tr><th>Foto</th><th>Patrimônio</th><th>Tipo</th><th>Marca / Modelo</th><th>Nº Série</th><th>Estado</th><th>Acessórios</th><th>Chip</th><th>Status</th><th>Ações</th></tr></thead>
+    <tbody id="eqtbody"></tbody>
+  </table></div>
+</div>
+
+<!-- ══════════ MOVIMENTAÇÃO ══════════ -->
+<div class="section" id="sec-movimentacao">
+  <div class="ph"><div><h1>Nova Movimentação</h1><p>Registre entregas, devoluções e manutenções</p></div></div>
+  <div class="panel">
+    <div class="ptitle">📦 Dados da <em>Movimentação</em></div>
+    <div class="fg-grid">
+      <div class="fg"><label>Tipo *</label>
+        <select id="mtp" onchange="onTipo()">
+          <option value="">Selecione...</option>
+          <option value="Entrega">Entrega (empresa → colaborador)</option>
+          <option value="Devolução">Devolução (colaborador → empresa)</option>
+          <option value="Envio Manutenção">Envio para Manutenção</option>
+          <option value="Retorno Manutenção">Retorno de Manutenção</option>
+        </select>
+      </div>
+      <div class="fg"><label>Equipamento *</label><select id="meq-sel"></select></div>
+      <div class="fg"><label>Data / Hora *</label><input type="datetime-local" id="mdt"></div>
+    </div>
+    <hr class="sep">
+    <div id="bcolab">
+      <div class="ptitle" style="font-size:13px;margin-bottom:14px">👤 Dados do <em>Colaborador / Destino</em></div>
+      <div class="fg-grid">
+        <div class="fg"><label>Nome Completo</label><input type="text" id="mnome" placeholder="Nome do colaborador (opcional)"></div>
+        <div class="fg"><label>Matrícula</label><input type="text" id="mmat" placeholder="Matrícula funcional (opcional)"></div>
+        <div class="fg"><label>Posto / Local</label><input type="text" id="mlocal" placeholder="Ex: Recepção, Sala 201, Filial SP..."></div>
+      </div>
+    </div>
+    <div id="bmanut" style="display:none">
+      <div class="ptitle" style="font-size:13px;margin-bottom:14px">🔧 Dados da <em>Manutenção</em></div>
+      <div class="fg-grid">
+        <div class="fg"><label>Fornecedor / Técnico *</label><input type="text" id="mfornec" placeholder="Empresa ou técnico"></div>
+        <div class="fg"><label>Defeito Relatado</label><input type="text" id="mdef" placeholder="Descreva o defeito"></div>
+        <div class="fg"><label>Previsão de Retorno</label><input type="date" id="mprev"></div>
+      </div>
+    </div>
+    <hr class="sep">
+    <div class="fg-grid">
+      <div class="fg s2"><label>Observações / Condições</label><textarea id="mobs" placeholder="Estado do equipamento, acessórios entregues, observações..."></textarea></div>
+      <div class="fg"><label>Responsável pelo Registro</label><input type="text" id="mresp" placeholder="Seu nome"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-dark" onclick="registrar()">✅ Registrar e Gerar Cautela</button>
+      <button class="btn btn-ghost" onclick="limpar()">Limpar</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">📜 Histórico de <em>Movimentações</em></div>
+    <div class="tw"><table class="tcompact">
+      <thead><tr><th>Data/Hora</th><th>Tipo</th><th>Equipamento</th><th>Patrimônio</th><th>Colaborador/Destino</th><th>Responsável</th><th>Operador</th><th>Cautela</th><th>Ações</th></tr></thead>
+      <tbody id="mhist"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ══════════ CAUTELAS ══════════ -->
+<div class="section" id="sec-cautelas">
+  <div class="ph"><div><h1>Cautelas</h1><p>Documentos de responsabilidade</p></div></div>
+  <div class="sr">
+    <input type="text" id="cs" placeholder="Buscar por número, equipamento, colaborador, destino/posto, chip, operadora..." oninput="renderCaut()">
+    <select id="cf" onchange="renderCaut()"><option value="">Todos os tipos</option><option>Entrega</option><option>Devolução</option><option>Envio Manutenção</option><option>Retorno Manutenção</option></select>
+  </div>
+  <div class="tw"><table class="tcompact">
+    <thead><tr><th>Nº Cautela</th><th>Data</th><th>Tipo</th><th>Equipamento</th><th>Patrimônio</th><th>Colaborador/Destino</th><th>Operador</th><th>Ações</th></tr></thead>
+    <tbody id="ctbody"></tbody>
+  </table></div>
+</div>
+
+<!-- ══════════ MANUTENÇÃO ══════════ -->
+<div class="section" id="sec-manutencao">
+  <div class="ph"><div><h1>Manutenção</h1><p>Equipamentos enviados para reparo</p></div></div>
+  <div class="tw"><table>
+    <thead><tr><th>Equipamento</th><th>Patrimônio</th><th>Fornecedor</th><th>Defeito</th><th>Data Envio</th><th>Prev. Retorno</th><th>Status</th><th>Cautela</th></tr></thead>
+    <tbody id="mantbody"></tbody>
+  </table></div>
+</div>
+
+<!-- ══════════ USUÁRIOS ══════════ -->
+<div class="section" id="sec-usuarios">
+  <div class="ph">
+    <div><h1>Usuários</h1><p>Gerenciamento de acessos e permissões</p></div>
+    <button class="btn btn-red" onclick="openM('musr')">+ Novo Usuário</button>
+  </div>
+  <div class="panel" style="background:#eff6ff;border-color:#93c5fd;margin-bottom:16px">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:13px;">
+      <div><div style="font-family:var(--head);font-weight:700;color:#c1121f;margin-bottom:4px">🔴 Administrador</div><div style="color:var(--text2)">Acesso total: usuários, logs, cadastros, exclusões, movimentações.</div></div>
+      <div><div style="font-family:var(--head);font-weight:700;color:var(--blue);margin-bottom:4px">🔵 Operador</div><div style="color:var(--text2)">Cadastra equipamentos, registra movimentações, gera e imprime cautelas.</div></div>
+      <div><div style="font-family:var(--head);font-weight:700;color:var(--text2);margin-bottom:4px">⚪ Visualizador</div><div style="color:var(--text2)">Somente leitura: consulta equipamentos, cautelas e movimentações.</div></div>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Último Acesso</th><th>Status</th><th>Ações</th></tr></thead>
+    <tbody id="usrtbody"></tbody>
+  </table></div>
+</div>
+
+<!-- ══════════ LOGS ══════════ -->
+<div class="section" id="sec-logs">
+  <div class="ph">
+    <div><h1>Logs de Auditoria</h1><p>Registro completo de todas as ações no sistema</p></div>
+    <button class="btn btn-ghost" onclick="exportLogs()">⬇️ Exportar CSV</button>
+  </div>
+  <div class="sr">
+    <input type="text" id="logsearch" placeholder="Buscar por usuário, ação, detalhe..." oninput="renderLogs()">
+    <select id="logfilt" onchange="renderLogs()">
+      <option value="">Todas as ações</option>
+      <option value="login">Login</option>
+      <option value="logout">Logout</option>
+      <option value="criar">Criar</option>
+      <option value="editar">Editar</option>
+      <option value="excluir">Excluir</option>
+      <option value="movimentacao">Movimentação</option>
+      <option value="cautela">Cautela</option>
+    </select>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Data/Hora</th><th>Usuário</th><th>Perfil</th><th>Ação</th><th>Detalhe</th><th>IP/Sessão</th></tr></thead>
+    <tbody id="logtbody"></tbody>
+  </table></div>
+</div>
+
+</main>
+
+<!-- ══════════ MODAL: CADASTRO EQUIPAMENTO ══════════ -->
+<div class="overlay np" id="meq">
+  <div class="modal">
+    <div class="mhead"><h2 id="meqtit">Cadastrar Equipamento</h2><button class="mclose" onclick="closeM('meq')">✕</button></div>
+    <div class="mbody">
+      <div class="fg-grid">
+        <div class="fg"><label>Tipo *</label>
+          <select id="eqtipo" onchange="toggleChip()"><option>Notebook</option><option>Desktop</option><option>Monitor</option><option>Impressora</option><option>Tablet</option><option>Celular</option><option>Roteador</option><option>Switch</option><option>Nobreak</option><option>Outro</option></select>
+        </div>
+        <div class="fg"><label>Nº Patrimônio *</label><input type="text" id="eqpat" placeholder="Ex: TI-2024-001"></div>
+        <div class="fg"><label>Marca *</label><input type="text" id="eqmarca" placeholder="Dell, HP, Lenovo..."></div>
+        <div class="fg"><label>Modelo *</label><input type="text" id="eqmod" placeholder="Ex: Latitude 5540"></div>
+        <div class="fg"><label>Número de Série</label><input type="text" id="eqser" placeholder="S/N fabricante"></div>
+        <div class="fg"><label>Estado de Conservação</label>
+          <select id="eqest"><option>Novo</option><option>Ótimo</option><option>Bom</option><option>Regular</option><option>Ruim</option></select>
+        </div>
+        <div class="fg" id="eqchipbox" style="display:none">
+          <label>Possui chip?</label>
+          <select id="eqchip" onchange="toggleChip()"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+          <div id="eqchipnumbox" style="display:none;margin-top:10px">
+            <label>Número do chip</label>
+            <input type="text" id="eqchipnum" placeholder="Ex: (21) 98888-7777">
+          </div>
+          <div id="eqchipopbox" style="display:none;margin-top:10px">
+            <label>Operadora</label>
+            <select id="eqchipop"><option value="">Selecione...</option><option>TIM</option><option>Vivo</option><option>Claro</option><option>Oi</option></select>
+          </div>
+        </div>
+        <div class="fg s2"><label>Acessórios (separados por vírgula)</label><input type="text" id="eqaces" placeholder="Carregador, Bag, Mouse, Teclado..."></div>
+        <div class="fg s2"><label>Observações</label><textarea id="eqobs" placeholder="Detalhes adicionais..."></textarea></div>
+      </div>
+      <div style="margin-top:16px">
+        <div class="fg" style="margin-bottom:6px"><label>Fotos do Equipamento</label></div>
+        <div class="foto-area" onclick="document.getElementById('finput').click()">
+          <input type="file" id="finput" accept="image/*" multiple onchange="prevFoto(this)" style="display:none">
+          <div style="font-size:28px">📷</div>
+          <div style="font-size:12px;color:var(--text2)">Clique para adicionar fotos (JPG, PNG, WEBP)</div>
+        </div>
+        <div class="fprev" id="fprev"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-dark" id="btn-salvar-eq" onclick="salvarEq()">Salvar Equipamento</button>
+        <button class="btn btn-ghost" onclick="closeM('meq')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: EDITAR MOVIMENTAÇÃO / CAUTELA ══════════ -->
+<div class="overlay np" id="medit">
+  <div class="modal">
+    <div class="mhead"><h2 id="medittit">Editar registro</h2><button class="mclose" onclick="closeM('medit')">✕</button></div>
+    <div class="mbody">
+      <div class="fg-grid">
+        <div class="fg"><label>Tipo</label><input type="text" id="emtipo" disabled></div>
+        <div class="fg"><label>Equipamento</label><input type="text" id="emeq" disabled></div>
+        <div class="fg"><label>Data / Hora *</label><input type="datetime-local" id="emdt"></div>
+      </div>
+      <hr class="sep">
+      <div id="ebcolab">
+        <div class="fg-grid">
+          <div class="fg"><label>Nome Completo</label><input type="text" id="emnome"></div>
+          <div class="fg"><label>Matrícula</label><input type="text" id="emmat"></div>
+          <div class="fg"><label>Posto / Local</label><input type="text" id="emlocal"></div>
+          <div class="fg s2"><label>Recebido por</label><input type="text" id="emrecebpor" placeholder="Nome de quem efetivamente recebeu"></div>
+        </div>
+      </div>
+      <div id="ebmanut" style="display:none">
+        <div class="fg-grid">
+          <div class="fg"><label>Fornecedor / Técnico *</label><input type="text" id="emfornec"></div>
+          <div class="fg"><label>Defeito Relatado</label><input type="text" id="emdef"></div>
+          <div class="fg"><label>Previsão de Retorno</label><input type="date" id="emprev"></div>
+        </div>
+      </div>
+      <hr class="sep">
+      <div class="fg-grid">
+        <div class="fg s2"><label>Observações / Condições</label><textarea id="emobs"></textarea></div>
+        <div class="fg"><label>Responsável pelo Registro</label><input type="text" id="emresp"></div>
+      </div>
+      <p style="font-size:12px;color:var(--text2);margin-top:10px">Tipo e equipamento não podem ser alterados (afetam o status do equipamento). Se estiverem errados, exclua o registro e lance novamente. As alterações valem para a movimentação e para a cautela vinculada.</p>
+      <div class="btn-row">
+        <button class="btn btn-dark" onclick="salvarEdicao()">Salvar alterações</button>
+        <button class="btn btn-ghost" onclick="closeM('medit')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: CAUTELA ══════════ -->
+<div class="overlay np" id="mcaut">
+  <div class="modal" style="max-width:880px">
+    <div class="mhead"><h2 id="mcauttit">Cautela</h2><button class="mclose" onclick="closeM('mcaut')">✕</button></div>
+    <div class="mbody">
+      <div id="cautprev"></div>
+      <div class="btn-row np">
+        <button class="btn btn-dark" onclick="imprimir()">🖨️ Imprimir Cautela</button>
+        <button class="btn btn-ghost" onclick="closeM('mcaut')">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: NOVO USUÁRIO ══════════ -->
+<div class="overlay np" id="musr">
+  <div class="modal" style="max-width:480px">
+    <div class="mhead"><h2 id="musr-titulo">Novo Usuário</h2><button class="mclose" onclick="closeM('musr')">✕</button></div>
+    <div class="mbody">
+      <div class="fg-grid">
+        <div class="fg s2"><label>Nome Completo *</label><input type="text" id="unome" placeholder="Nome do usuário"></div>
+        <div class="fg"><label>Login (usuário) *</label><input type="text" id="ulogin" placeholder="Ex: joao.silva"></div>
+        <div class="fg"><label>Senha *</label><input type="password" id="usenha" placeholder="Senha de acesso"></div>
+        <div class="fg s2"><label>Perfil de Acesso *</label>
+          <select id="uperfil">
+            <option value="operador">Operador</option>
+            <option value="visualizador">Visualizador</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-dark" onclick="salvarUsuario()">Salvar Usuário</button>
+        <button class="btn btn-ghost" onclick="closeM('musr')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="np"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  USUÁRIOS PADRÃO (senha em texto puro – adequado para uso local)
+//  Para alterar: edite este array ou use o painel de Usuários
+// ══════════════════════════════════════════
+const USERS_DEFAULT = [
+  {id:1, login:'admin',    senha:'teste123', nome:'Administrador', perfil:'admin',        ativo:true},
+  {id:2, login:'operador', senha:'teste123',    nome:'Operador TI',   perfil:'operador',     ativo:true},
+  {id:3, login:'viewer',   senha:'teste123',  nome:'Visualizador',  perfil:'visualizador', ativo:true},
+];
+
+// ══════════════════════════════════════════
+//  PERMISSÕES POR PERFIL
+// ══════════════════════════════════════════
+const PERMS = {
+  admin:        {equip:true, mov:true, caut:true, man:true, users:true, logs:true, excluir:true},
+  operador:     {equip:true, mov:true, caut:true, man:true, users:false,logs:false,excluir:false},
+  visualizador: {equip:false,mov:false,caut:false,man:true, users:false,logs:false,excluir:false},
+};
+
+// ══════════════════════════════════════════
+//  BACKEND / BANCO DE DADOS
+//  Agora os dados são carregados e salvos pela API Node.js + SQLite.
+//  O localStorage fica apenas como fallback local caso a API esteja indisponível.
+// ══════════════════════════════════════════
+function carregarEstadoBackend(){
+  try{
+    const req = new XMLHttpRequest();
+    req.open('GET','/api/state',false); // carregamento inicial síncrono para preservar a estrutura atual do sistema
+    req.send(null);
+    if(req.status>=200 && req.status<300){
+      return JSON.parse(req.responseText || '{}');
+    }
+  }catch(e){
+    console.warn('API indisponível. Usando dados locais.', e);
+  }
+  return null;
+}
+
+function salvarEstadoBackend(payload){
+  try{
+    fetch('/api/state',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    }).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);})
+      .catch(err=>{console.warn('Falha ao salvar no banco:',err);if(typeof toast==='function')toast('Não foi possível salvar no banco de dados. Verifique se o servidor está rodando.','red');});
+  }catch(e){
+    console.warn('Falha ao chamar API:', e);
+  }
+}
+
+// ══════════════════════════════════════════
+//  TEMA (claro / noturno)
+// ══════════════════════════════════════════
+function aplicarTema(t){
+  const dark=t==='dark';
+  if(dark) document.documentElement.setAttribute('data-theme','dark');
+  else document.documentElement.removeAttribute('data-theme');
+  const b=document.getElementById('theme-toggle');
+  if(b){
+    b.title=dark?'Modo noturno ativado (clique para o modo claro)':'Modo claro ativado (clique para o modo noturno)';
+    b.setAttribute('aria-pressed',dark?'true':'false');
+  }
+}
+function toggleTheme(){
+  const novo=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  aplicarTema(novo);
+  try{localStorage.setItem('ec_theme',novo);}catch(e){}
+}
+document.addEventListener('DOMContentLoaded',()=>aplicarTema(document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'));
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+const DB_STATE = carregarEstadoBackend();
+let USERS  = DB_STATE?.users || JSON.parse(localStorage.getItem('ec_users') || JSON.stringify(USERS_DEFAULT));
+// Garante que a senha do usuário admin seja atualizada mesmo em navegadores com dados antigos no localStorage.
+const ADMIN_DEFAULT = USERS.find(u=>u.login==='admin');
+if(ADMIN_DEFAULT){ADMIN_DEFAULT.senha='teste123';ADMIN_DEFAULT.ativo=true;ADMIN_DEFAULT.perfil='admin';try{localStorage.setItem('ec_users',JSON.stringify(USERS));}catch(e){}}
+let EQ     = DB_STATE?.eq   || JSON.parse(localStorage.getItem('ec_eq')    || '[]');
+let MV     = DB_STATE?.mv   || JSON.parse(localStorage.getItem('ec_mv')    || '[]');
+let CA     = DB_STATE?.ca   || JSON.parse(localStorage.getItem('ec_ca')    || '[]');
+let LOGS   = DB_STATE?.logs || JSON.parse(localStorage.getItem('ec_logs')  || '[]');
+let CTR    = parseInt(DB_STATE?.ctr ?? localStorage.getItem('ec_ctr') ?? '1000');
+let ftmp   = [];
+let CU     = null; // current user
+
+// ══════════════════════════════════════════
+//  SAVE
+// ══════════════════════════════════════════
+function save(){
+  const payload = {eq:EQ,mv:MV,ca:CA,ctr:CTR,users:USERS,logs:LOGS};
+  // Banco de dados (SQLite) é a fonte principal: salva primeiro.
+  salvarEstadoBackend(payload);
+  // localStorage é só cópia local; pode estourar a cota com fotos, então não pode travar o sistema.
+  try{
+    localStorage.setItem('ec_eq',   JSON.stringify(EQ));
+    localStorage.setItem('ec_mv',   JSON.stringify(MV));
+    localStorage.setItem('ec_ca',   JSON.stringify(CA));
+    localStorage.setItem('ec_ctr',  CTR);
+    localStorage.setItem('ec_users',JSON.stringify(USERS));
+    localStorage.setItem('ec_logs', JSON.stringify(LOGS));
+  }catch(e){console.warn('localStorage cheio; dados mantidos apenas no banco.',e);}
+  updH();
+}
+
+// ══════════════════════════════════════════
+//  LOGS
+// ══════════════════════════════════════════
+function addLog(acao, detalhe){
+  LOGS.unshift({
+    id: Date.now(),
+    ts: new Date().toISOString(),
+    user: CU ? CU.login : '?',
+    nome: CU ? CU.nome  : '?',
+    perfil: CU ? CU.perfil : '?',
+    acao,
+    detalhe,
+    session: Math.random().toString(36).slice(2,8).toUpperCase()
+  });
+  // Mantém últimos 2000 logs
+  if(LOGS.length > 2000) LOGS = LOGS.slice(0, 2000);
+  try{localStorage.setItem('ec_logs', JSON.stringify(LOGS));}catch(e){}
+}
+
+// ══════════════════════════════════════════
+//  LOGIN / LOGOUT
+// ══════════════════════════════════════════
+function doLogin(){
+  const login = document.getElementById('l-user').value.trim();
+  const senha = document.getElementById('l-pass').value;
+  const u = USERS.find(x=> x.login===login && x.senha===senha && x.ativo);
+  const err = document.getElementById('l-err');
+  if(!u){
+    err.classList.add('show');
+    addLog('login_falha', `Tentativa falha: usuário "${login}"`);
+    save();
+    return;
+  }
+  err.classList.remove('show');
+  CU = u;
+  // Atualiza último acesso
+  u.ultimoAcesso = new Date().toISOString();
+  addLog('login', `Login realizado com sucesso`);
+  save();
+  document.getElementById('login-screen').classList.add('hidden');
+  initApp();
+}
+
+function doLogout(){
+  addLog('logout', `Sessão encerrada`);
+  save();
+  CU = null;
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+
+// ══════════════════════════════════════════
+//  INIT APP (pós-login)
+// ══════════════════════════════════════════
+function initApp(){
+  const p = PERMS[CU.perfil];
+
+  // Header
+  document.getElementById('hdr-avatar').textContent = CU.nome.charAt(0).toUpperCase();
+  document.getElementById('hdr-nome').textContent   = CU.nome;
+  document.getElementById('hdr-perfil').textContent = CU.perfil.charAt(0).toUpperCase()+CU.perfil.slice(1);
+
+  // Nav permissões
+  document.getElementById('nav-equip').disabled = false;
+  document.getElementById('nav-mov').disabled   = !p.mov;
+  document.getElementById('nav-caut').disabled  = false;
+  document.getElementById('nav-man').disabled   = false;
+  document.getElementById('nav-users').disabled = !p.users;
+  document.getElementById('nav-logs').disabled  = !p.logs;
+
+  // Botão novo equip
+  const bne = document.getElementById('btn-novo-eq');
+  if(bne) bne.style.display = p.equip ? '' : 'none';
+  const bie = document.getElementById('btn-importar-eq');
+  if(bie) bie.style.display = p.equip ? '' : 'none';
+  const bmx = document.getElementById('btn-modelo-excel');
+  if(bmx) bmx.style.display = p.equip ? '' : 'none';
+
+  rdash();
+  updH();
+}
+
+// ══════════════════════════════════════════
+//  HEADER + NAV
+// ══════════════════════════════════════════
+function updH(){
+  document.getElementById('ht').textContent=EQ.length;
+  document.getElementById('hu').textContent=EQ.filter(e=>e.status==='Em Uso').length;
+  document.getElementById('hm').textContent=EQ.filter(e=>e.status==='Manutenção').length;
+}
+function openM(id){document.getElementById(id).classList.add('open');}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+function v(id){return(document.getElementById(id)?.value||'').trim();}
+
+function goNav(id, btn){
+  if(btn.disabled) return;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='dashboard')   rdash();
+  if(id==='equipamentos') renderEq();
+  if(id==='movimentacao'){fillSel();renderHist();}
+  if(id==='cautelas')    renderCaut();
+  if(id==='manutencao')  renderMan();
+  if(id==='usuarios')    renderUsers();
+  if(id==='logs')        renderLogs();
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function rdash(){
+  document.getElementById('dtot').textContent=EQ.length;
+  document.getElementById('ddis').textContent=EQ.filter(e=>e.status==='Disponível').length;
+  document.getElementById('duso').textContent=EQ.filter(e=>e.status==='Em Uso').length;
+  document.getElementById('dman').textContent=EQ.filter(e=>e.status==='Manutenção').length;
+  document.getElementById('dcau').textContent=CA.length;
+  document.getElementById('dmov').textContent=MV.length;
+  const rows=[...MV].reverse().slice(0,8).map(m=>`<tr>
+    <td class="mono">${fmt(m.dt)}</td><td>${bTipo(m.tipo)}</td>
+    <td>${m.edesc}</td><td class="mono">${m.pat}</td>
+    <td>${m.nome?m.nome+(m.mat?' <span class="badge b-gray" style="font-size:10px">'+m.mat+'</span>':''):m.local||m.fornec||'—'}</td>
+    <td>${m.operator||'—'}</td>
+  </tr>`).join('');
+  document.getElementById('dtbody').innerHTML=rows||'<tr><td colspan="6"><div class="empty"><div class="empty-icon">📊</div>Sem movimentações</div></td></tr>';
+}
+
+// ══════════════════════════════════════════
+//  FOTOS
+// ══════════════════════════════════════════
+function renderFprev(){
+  const box=document.getElementById('fprev');
+  box.innerHTML=ftmp.map((f,i)=>`<div style="position:relative;display:inline-block;margin:0 8px 8px 0"><img src="${f}" style="width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block"><button type="button" onclick="rmFoto(${i})" title="Remover foto" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:11px;cursor:pointer;line-height:20px;padding:0">✕</button></div>`).join('');
+}
+function rmFoto(i){ftmp.splice(i,1);renderFprev();}
+function prevFoto(inp){
+  Array.from(inp.files).forEach(f=>{
+    const r=new FileReader();
+    r.onload=e=>{ftmp.push(e.target.result);renderFprev();};
+    r.readAsDataURL(f);
+  });
+  inp.value='';
+}
+
+// ══════════════════════════════════════════
+//  EQUIPAMENTOS
+// ══════════════════════════════════════════
+let EDIT_EQ_ID=null;
+function toggleChip(){
+  const cel=document.getElementById('eqtipo').value==='Celular';
+  document.getElementById('eqchipbox').style.display=cel?'':'none';
+  const sim=cel&&document.getElementById('eqchip').value==='Sim';
+  document.getElementById('eqchipnumbox').style.display=sim?'':'none';
+  document.getElementById('eqchipopbox').style.display=sim?'':'none';
+}
+function chipData(){
+  if(v('eqtipo')!=='Celular') return {chip:'',chipnum:'',chipop:''};
+  const sim=v('eqchip')==='Sim';
+  return {chip:sim?'Sim':'Não',chipnum:sim?v('eqchipnum'):'',chipop:sim?v('eqchipop'):''};
+}
+function limparFormEq(){
+  ['eqpat','eqmarca','eqmod','eqser','eqaces','eqobs','eqchipnum'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('eqchip').value='Não';
+  document.getElementById('eqchipop').value='';
+  toggleChip();
+  ftmp=[];renderFprev();
+}
+function novoEq(){
+  EDIT_EQ_ID=null;limparFormEq();
+  document.getElementById('eqtipo').selectedIndex=0;toggleChip();
+  document.getElementById('meqtit').textContent='Cadastrar Equipamento';
+  document.getElementById('btn-salvar-eq').textContent='Salvar Equipamento';
+  openM('meq');
+}
+function editEq(id){
+  if(!PERMS[CU.perfil].equip){toast('Sem permissão.','red');return;}
+  const e=EQ.find(x=>x.id===id);if(!e)return;
+  EDIT_EQ_ID=id;
+  document.getElementById('eqtipo').value=e.tipo||'';
+  document.getElementById('eqpat').value=e.pat||'';
+  document.getElementById('eqmarca').value=e.marca||'';
+  document.getElementById('eqmod').value=e.mod||'';
+  document.getElementById('eqser').value=e.ser||'';
+  document.getElementById('eqest').value=e.est||'';
+  document.getElementById('eqaces').value=e.aces||'';
+  document.getElementById('eqobs').value=e.obs||'';
+  document.getElementById('eqchip').value=e.chip==='Sim'?'Sim':'Não';
+  document.getElementById('eqchipnum').value=e.chipnum||'';
+  document.getElementById('eqchipop').value=e.chipop||'';
+  toggleChip();
+  ftmp=[...(e.fotos||[])];renderFprev();
+  document.getElementById('meqtit').textContent='Editar Equipamento';
+  document.getElementById('btn-salvar-eq').textContent='Salvar alterações';
+  openM('meq');
+}
+function salvarEq(){
+  if(!PERMS[CU.perfil].equip){toast('Sem permissão.','red');return;}
+  const pat=v('eqpat'),marca=v('eqmarca'),mod=v('eqmod');
+  if(!pat||!marca||!mod){toast('Preencha os campos obrigatórios!','red');return;}
+  if(EQ.find(e=>e.pat===pat&&e.id!==EDIT_EQ_ID)){toast('Patrimônio já cadastrado!','red');return;}
+  const chd=chipData();
+  if(chd.chip==='Sim'&&!chd.chipnum){toast('Informe o número do chip!','red');return;}
+  if(chd.chip==='Sim'&&!chd.chipop){toast('Selecione a operadora do chip!','red');return;}
+  if(EDIT_EQ_ID!==null){
+    const eq=EQ.find(e=>e.id===EDIT_EQ_ID);if(!eq){toast('Equipamento não encontrado.','red');return;}
+    const antes=`${eq.tipo} ${eq.marca} ${eq.mod} [${eq.pat}]`;
+    Object.assign(eq,{tipo:v('eqtipo'),pat,marca,mod,ser:v('eqser'),est:v('eqest'),aces:v('eqaces'),obs:v('eqobs'),...chd,fotos:[...ftmp]});
+    const desc=`${eq.tipo} ${eq.marca} ${eq.mod}`;
+    // mantém histórico e cautelas coerentes com os dados corrigidos
+    MV.forEach(m=>{if(m.eqid===eq.id){m.edesc=desc;m.pat=eq.pat;}});
+    CA.forEach(c=>{if(c.eqid===eq.id||(c.eq&&c.eq.id===eq.id)){c.edesc=desc;c.pat=eq.pat;c.eq={...(c.eq||{}),...eq};}});
+    addLog('editar',`Equipamento editado: ${antes} → ${desc} [${eq.pat}]`);
+    EDIT_EQ_ID=null;
+    save();closeM('meq');renderEq();toast('Equipamento atualizado!');
+    limparFormEq();
+    return;
+  }
+  const eq={id:Date.now(),tipo:v('eqtipo'),pat,marca,mod,ser:v('eqser'),est:v('eqest'),aces:v('eqaces'),obs:v('eqobs'),...chd,fotos:[...ftmp],status:'Disponível',criado:new Date().toISOString()};
+  EQ.push(eq);
+  addLog('criar',`Equipamento cadastrado: ${eq.tipo} ${marca} ${mod} [${pat}]`);
+  save();closeM('meq');renderEq();toast('Equipamento cadastrado!');
+  limparFormEq();
+}
+
+function normKey(k){return String(k||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');}
+function cell(row, names){
+  const map={};Object.keys(row).forEach(k=>map[normKey(k)]=row[k]);
+  for(const n of names){const val=map[normKey(n)];if(val!==undefined&&val!==null&&String(val).trim()!=='')return String(val).trim();}
+  return '';
+}
+function baixarModeloExcel(){
+  const headers=['Tipo','Patrimonio','Marca','Modelo','NumeroSerie','Estado','Acessorios','Observacoes'];
+  const data=[
+    ['Notebook','TI-2026-001','Dell','Latitude 5440','SN-DLL-0001','Bom','Carregador, mouse','Equipamento de exemplo'],
+    ['Monitor','TI-2026-002','LG','24MP400','SN-LG-0002','Ótimo','Cabo HDMI, cabo de força','Modelo de importação'],
+    ['Desktop','TI-2026-003','Lenovo','ThinkCentre M70q','SN-LNV-0003','Novo','Teclado, mouse, fonte','']
+  ];
+  if(typeof XLSX==='undefined'){
+    toast('Biblioteca Excel não carregada. Use o arquivo modelo enviado junto com esta versão.','red');
+    return;
+  }
+  const ws=XLSX.utils.aoa_to_sheet([headers,...data]);
+  ws['!cols']=[{wch:16},{wch:18},{wch:16},{wch:24},{wch:22},{wch:14},{wch:30},{wch:36}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Equipamentos');
+  XLSX.writeFile(wb,'modelo-importacao-equipamentos.xlsx');
+}
+function importarEquipamentosExcel(inp){
+  if(!PERMS[CU.perfil].equip){toast('Sem permissão.','red');inp.value='';return;}
+  const file=inp.files&&inp.files[0];
+  if(!file)return;
+  if(typeof XLSX==='undefined'){
+    toast('Biblioteca Excel não carregada. Verifique a conexão com a internet.','red');inp.value='';return;
+  }
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      let criados=0, ignorados=0;
+      rows.forEach(row=>{
+        const mod=cell(row,['Modelo','Modelos','model']);
+        const ser=cell(row,['NumeroSerie','Número de Série','Nº Série','N Série','Serial','Serie','Série']);
+        const pat=cell(row,['Patrimonio','Patrimônio','Nº Patrimônio','NumeroPatrimonio']) || (ser?`SER-${ser}`:`IMP-${Date.now()}-${criados+1}`);
+        if(!mod&&!ser){ignorados++;return;}
+        if(EQ.find(e=>e.pat===pat || (ser && e.ser===ser))){ignorados++;return;}
+        const eq={
+          id:Date.now()+Math.floor(Math.random()*100000),
+          tipo:cell(row,['Tipo'])||'Outro',
+          pat,
+          marca:cell(row,['Marca'])||'Importado',
+          mod:mod||'Sem modelo informado',
+          ser,
+          est:cell(row,['Estado','Conservacao','Conservação'])||'Bom',
+          aces:cell(row,['Acessorios','Acessórios'])||'',
+          obs:cell(row,['Observacoes','Observações','Obs'])||'Importado via Excel',
+          fotos:[],status:'Disponível',criado:new Date().toISOString()
+        };
+        EQ.push(eq);criados++;
+      });
+      if(criados){addLog('criar',`Importação Excel: ${criados} equipamento(s) cadastrado(s); ${ignorados} ignorado(s).`);save();renderEq();rdash();}
+      toast(`Importação concluída: ${criados} cadastrado(s), ${ignorados} ignorado(s).`, criados?'green':'orange');
+    }catch(err){console.error(err);toast('Erro ao importar Excel. Confira se o arquivo segue o modelo.','red');}
+    inp.value='';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function chipTxt(e){
+  return (e&&e.chip==='Sim')?[e.chipnum||'',e.chipop||''].join(' ').trim():'';
+}
+function chipCell(e){
+  if(e.chip==='Sim') return `<div class="chip-cell">📶 <b>${e.chipnum||'sem número'}</b><small>${e.chipop||'Operadora não informada'}</small></div>`;
+  if(e.tipo==='Celular') return '<span class="chip-no">Sem chip</span>';
+  return '<span class="chip-no">—</span>';
+}
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function renderEq(){
+  const q=norm(document.getElementById('eqs')?.value||'');
+  const fs=document.getElementById('eqf')?.value||'';
+  const ft=document.getElementById('eqtf')?.value||'';
+  const p=PERMS[CU?.perfil||'visualizador'];
+  const list=EQ.filter(e=>norm([e.pat,e.marca,e.mod,e.ser,e.tipo,chipTxt(e),e.chip==='Sim'?'chip':''].join(' ')).includes(q)&&(!fs||e.status===fs)&&(!ft||e.tipo===ft));
+  document.getElementById('eqtbody').innerHTML=list.length?list.map(e=>`<tr>
+    <td>${e.fotos&&e.fotos[0]?`<img src="${e.fotos[0]}" class="thumb">`:`<div class="tph">${icon(e.tipo)}</div>`}</td>
+    <td class="mono"><b>${e.pat}</b></td><td>${e.tipo}</td>
+    <td><b>${e.marca}</b> ${e.mod}</td>
+    <td class="mono">${e.ser||'—'}</td><td>${e.est}</td>
+    <td style="max-width:180px;font-size:12px">${e.aces||'—'}</td>
+    <td>${chipCell(e)}</td>
+    <td>${bSt(e.status)}</td>
+    <td><div class="acts">
+      <button class="btn btn-sm btn-ghost btn-ic" onclick="vFotos(${e.id})" title="Fotos">🖼</button>
+      ${p.equip?`<button class="btn btn-sm btn-ghost btn-ic" onclick="editEq(${e.id})" title="Editar">✏️</button>`:''}
+      ${p.excluir?`<button class="btn btn-sm btn-ghost btn-ic btn-del" style="color:var(--red);border-color:var(--red)" onclick="delEq(${e.id})" title="Excluir">🗑</button>`:''}
+    </div></td>
+  </tr>`).join(''):'<tr><td colspan="10"><div class="empty"><div class="empty-icon">🖥️</div>Nenhum equipamento</div></td></tr>';
+}
+function delEq(id){
+  if(!PERMS[CU.perfil].excluir){toast('Sem permissão.','red');return;}
+  const nmv=MV.filter(m=>m.eqid===id).length;
+  if(!confirm('Excluir este equipamento?'+(nmv?`\n\nEle possui ${nmv} movimentação(ões) no histórico, que serão mantidas.`:'')))return;
+  const eq=EQ.find(e=>e.id===id);
+  addLog('excluir',`Equipamento excluído: ${eq?.tipo} ${eq?.marca} ${eq?.mod} [${eq?.pat}]`);
+  EQ=EQ.filter(e=>e.id!==id);save();renderEq();toast('Removido.','red');
+}
+function vFotos(id){
+  const e=EQ.find(x=>x.id===id);
+  if(!e||!e.fotos||!e.fotos.length){toast('Sem fotos cadastradas.','orange');return;}
+  document.getElementById('mcauttit').textContent=`Fotos – ${e.tipo} ${e.marca} ${e.mod}`;
+  document.getElementById('cautprev').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:12px">${e.fotos.map(f=>`<img src="${f}" style="max-width:260px;max-height:220px;border-radius:8px;border:1px solid var(--border)">`).join('')}</div>`;
+  openM('mcaut');
+}
+
+// ══════════════════════════════════════════
+//  MOVIMENTAÇÃO
+// ══════════════════════════════════════════
+function fillSel(){
+  const tipo=document.getElementById('mtp').value;
+  let list=EQ;
+  if(tipo==='Entrega') list=EQ.filter(e=>e.status==='Disponível');
+  else if(tipo==='Devolução') list=EQ.filter(e=>e.status==='Em Uso');
+  else if(tipo==='Envio Manutenção') list=EQ.filter(e=>e.status!=='Manutenção');
+  else if(tipo==='Retorno Manutenção') list=EQ.filter(e=>e.status==='Manutenção');
+  document.getElementById('meq-sel').innerHTML='<option value="">Selecione o equipamento...</option>'+list.map(e=>`<option value="${e.id}">${icon(e.tipo)} ${e.tipo} – ${e.marca} ${e.mod} [${e.pat}]</option>`).join('');
+  const now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  document.getElementById('mdt').value=now.toISOString().slice(0,16);
+}
+function onTipo(){
+  const t=document.getElementById('mtp').value;
+  const im=t==='Envio Manutenção'||t==='Retorno Manutenção';
+  document.getElementById('bcolab').style.display=im?'none':'';
+  document.getElementById('bmanut').style.display=im?'':'none';
+  fillSel();
+}
+function registrar(){
+  if(!PERMS[CU.perfil].mov){toast('Sem permissão para registrar movimentações.','red');return;}
+  const tipo=v('mtp'),eqid=parseInt(document.getElementById('meq-sel').value),dt=v('mdt');
+  if(!tipo||!eqid||!dt){toast('Preencha os campos obrigatórios!','red');return;}
+  const eq=EQ.find(e=>e.id===eqid);if(!eq){toast('Equipamento inválido!','red');return;}
+  const im=tipo==='Envio Manutenção'||tipo==='Retorno Manutenção';
+  let m={id:Date.now(),tipo,dt,eqid,edesc:`${eq.tipo} ${eq.marca} ${eq.mod}`,pat:eq.pat,obs:v('mobs'),resp:v('mresp'),operator:CU.nome,cid:null,cnum:null};
+  if(!im){
+    m.nome=v('mnome');m.mat=v('mmat');m.local=v('mlocal');
+  } else {
+    m.fornec=v('mfornec');m.def=v('mdef');m.prev=v('mprev');
+    if(!m.fornec){toast('Informe o fornecedor!','red');return;}
+  }
+  if(tipo==='Entrega') eq.status='Em Uso';
+  else if(tipo==='Devolução') eq.status='Disponível';
+  else if(tipo==='Envio Manutenção') eq.status='Manutenção';
+  else if(tipo==='Retorno Manutenção') eq.status='Disponível';
+
+  CTR++;
+  const num='CAU-'+String(CTR).padStart(5,'0');
+  const ca={id:Date.now()+1,num,tipo,dt,eq:{...eq},...m,criado:new Date().toISOString(),operator:CU.nome};
+  m.cid=ca.id;m.cnum=num;
+  MV.push(m);CA.push(ca);
+  addLog('movimentacao',`${tipo}: ${eq.tipo} ${eq.marca} ${eq.mod} [${eq.pat}] → Cautela ${num}`);
+  save();renderHist();
+  toast(`Registrado! Cautela ${num} gerada.`);limpar();
+  setTimeout(()=>abrirCa(ca.id),500);
+}
+function limpar(){
+  ['mtp','meq-sel','mnome','mmat','mlocal','mfornec','mdef','mprev','mobs','mresp'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});
+  document.getElementById('bcolab').style.display='';
+  document.getElementById('bmanut').style.display='none';
+  fillSel();
+}
+function renderHist(){
+  const p=PERMS[CU?.perfil||'visualizador'];
+  const rows=[...MV].reverse().map(m=>`<tr>
+    <td class="mono">${fmt(m.dt)}</td><td>${bTipo(m.tipo)}</td>
+    <td>${m.edesc}</td><td class="mono">${m.pat}</td>
+    <td>${m.nome?`${m.nome}${m.mat?' <span class="badge b-gray" style="font-size:10px">'+m.mat+'</span>':''}`:m.local||m.fornec||'—'}</td>
+    <td>${m.resp||'—'}</td>
+    <td><span class="badge b-gray" style="font-size:10px">${m.operator||'—'}</span></td>
+    <td>${m.cnum?`<button class="btn btn-sm btn-ghost" onclick="abrirCaNum('${m.cnum}')">📋 ${m.cnum}</button>`:'—'}</td>
+    <td><div class="acts">
+      ${p.mov?`<button class="btn btn-sm btn-ghost btn-ic" onclick="editReg('mov',${m.id})" title="Editar">✏️</button>`:''}
+      ${p.excluir?`<button class="btn btn-sm btn-ghost btn-ic btn-del" style="color:var(--red);border-color:var(--red)" onclick="delMov(${m.id})" title="Excluir">🗑</button>`:''}
+    </div></td>
+  </tr>`).join('');
+  document.getElementById('mhist').innerHTML=rows||'<tr><td colspan="9"><div class="empty"><div class="empty-icon">↔️</div>Sem movimentações</div></td></tr>';
+}
+
+// ══════════════════════════════════════════
+//  EDITAR / EXCLUIR MOVIMENTAÇÃO E CAUTELA
+// ══════════════════════════════════════════
+let EDIT_REG=null; // {mid, cid}
+function statusPorHistorico(eqid){
+  const mvs=MV.filter(m=>m.eqid===eqid).sort((a,b)=>(a.dt||'').localeCompare(b.dt||'')||a.id-b.id);
+  const last=mvs[mvs.length-1];
+  if(!last) return 'Disponível';
+  if(last.tipo==='Entrega') return 'Em Uso';
+  if(last.tipo==='Envio Manutenção') return 'Manutenção';
+  return 'Disponível';
+}
+function editReg(kind,id){
+  const perm=kind==='mov'?'mov':'caut';
+  if(!PERMS[CU.perfil][perm]){toast('Sem permissão.','red');return;}
+  let m,c;
+  if(kind==='mov'){
+    m=MV.find(x=>x.id===id);if(!m)return;
+    c=CA.find(x=>x.id===m.cid||(m.cnum&&x.num===m.cnum));
+  } else {
+    c=CA.find(x=>x.id===id);if(!c)return;
+    m=MV.find(x=>x.cid===c.id||(c.num&&x.cnum===c.num));
+  }
+  const src=(kind==='mov'?m:c)||m||c;
+  const tipo=src.tipo,im=tipo==='Envio Manutenção'||tipo==='Retorno Manutenção';
+  EDIT_REG={mid:m?m.id:null,cid:c?c.id:null,im};
+  document.getElementById('medittit').textContent=c?`Editar ${c.num} – ${tipo}`:`Editar movimentação – ${tipo}`;
+  document.getElementById('emtipo').value=tipo;
+  document.getElementById('emeq').value=`${src.edesc||''} [${src.pat||''}]`;
+  document.getElementById('emdt').value=(src.dt||'').slice(0,16);
+  document.getElementById('emnome').value=src.nome||'';
+  document.getElementById('emmat').value=src.mat||'';
+  document.getElementById('emlocal').value=src.local||'';
+  document.getElementById('emrecebpor').value=(c&&c.recebpor)||'';
+  document.getElementById('emfornec').value=src.fornec||'';
+  document.getElementById('emdef').value=src.def||'';
+  document.getElementById('emprev').value=src.prev||'';
+  document.getElementById('emobs').value=src.obs||'';
+  document.getElementById('emresp').value=src.resp||'';
+  document.getElementById('ebcolab').style.display=im?'none':'';
+  document.getElementById('ebmanut').style.display=im?'':'none';
+  openM('medit');
+}
+function salvarEdicao(){
+  if(!EDIT_REG)return;
+  const {mid,cid,im}=EDIT_REG;
+  const m=mid!==null?MV.find(x=>x.id===mid):null;
+  const c=cid!==null?CA.find(x=>x.id===cid):null;
+  const dt=v('emdt');
+  if(!dt){toast('Informe a data/hora!','red');return;}
+  if(im&&!v('emfornec')){toast('Informe o fornecedor!','red');return;}
+  const campos={dt,obs:v('emobs'),resp:v('emresp')};
+  if(!im){campos.nome=v('emnome');campos.mat=v('emmat');campos.local=v('emlocal');}
+  else{campos.fornec=v('emfornec');campos.def=v('emdef');campos.prev=v('emprev');}
+  if(m)Object.assign(m,campos);
+  if(c){Object.assign(c,campos);if(!im)c.recebpor=v('emrecebpor');}
+  const ref=c?c.num:(m?`${m.tipo} ${m.pat}`:'?');
+  addLog('editar',`Registro editado: ${ref}`);
+  EDIT_REG=null;
+  save();closeM('medit');renderHist();renderCaut();toast('Alterações salvas!');
+}
+function delMov(id){
+  if(!PERMS[CU.perfil].excluir){toast('Sem permissão.','red');return;}
+  const m=MV.find(x=>x.id===id);if(!m)return;
+  if(!confirm(`Excluir esta movimentação (${m.tipo} – ${m.edesc} [${m.pat}])?\n\nA cautela vinculada${m.cnum?' ('+m.cnum+')':''} também será excluída e o status do equipamento será recalculado.`))return;
+  MV=MV.filter(x=>x.id!==id);
+  CA=CA.filter(c=>!(c.id===m.cid||(m.cnum&&c.num===m.cnum)));
+  const eq=EQ.find(e=>e.id===m.eqid);
+  if(eq)eq.status=statusPorHistorico(eq.id);
+  addLog('excluir',`Movimentação excluída: ${m.tipo} – ${m.edesc} [${m.pat}]${m.cnum?' (cautela '+m.cnum+' removida)':''}`);
+  save();renderHist();toast('Removido.','red');
+}
+
+// ══════════════════════════════════════════
+//  CAUTELAS
+// ══════════════════════════════════════════
+function renderCaut(){
+  const q=norm(document.getElementById('cs')?.value||'');
+  const f=document.getElementById('cf')?.value||'';
+  const p=PERMS[CU?.perfil||'visualizador'];
+  const list=[...CA].reverse().filter(c=>norm([c.num,c.edesc||'',c.nome||'',c.mat||'',c.local||'',c.recebpor||'',c.fornec||'',c.pat||'',c.tipo||'',chipTxt(c.eq)].join(' ')).includes(q)&&(!f||c.tipo===f));
+  document.getElementById('ctbody').innerHTML=list.length?list.map(c=>`<tr>
+    <td class="mono"><b>${c.num}</b></td>
+    <td class="mono">${fmt(c.dt)}</td>
+    <td>${bTipo(c.tipo)}</td>
+    <td>${c.edesc||'—'}${(c.eq&&c.eq.chip==='Sim')?`<span class="chip-tag">📶 Chip: ${c.eq.chipnum||'sem número'}${c.eq.chipop?' · '+c.eq.chipop:''}</span>`:''}</td>
+    <td class="mono">${c.pat||'—'}</td>
+    <td>${c.nome||c.local?`${c.nome||''}${c.nome&&c.local?' – ':''}${c.local||''}${c.recebpor?' <span class="badge b-orange" style="font-size:10px">✍️ '+c.recebpor+'</span>':''}`:c.fornec||'—'}</td>
+    <td><span class="badge b-gray" style="font-size:10px">${c.operator||'—'}</span></td>
+    <td><div class="acts">
+      <button class="btn btn-sm btn-dark" onclick="abrirCa(${c.id})">🖨️ Imprimir</button>
+      ${p.caut?`<button class="btn btn-sm btn-ghost btn-ic" onclick="editReg('ca',${c.id})" title="Editar">✏️</button>`:''}
+      ${p.excluir?`<button class="btn btn-sm btn-ghost btn-ic btn-del" style="color:var(--red);border-color:var(--red)" onclick="delCa(${c.id})" title="Excluir">🗑</button>`:''}
+    </div></td>
+  </tr>`).join(''):'<tr><td colspan="8"><div class="empty"><div class="empty-icon">📋</div>Sem cautelas</div></td></tr>';
+}
+function salvarRecebPor(cid){
+  const val=document.getElementById('recebpor-'+cid)?.value.trim()||'';
+  const ca=CA.find(x=>x.id===cid);if(!ca)return;
+  ca.recebpor=val;
+  addLog('editar',`Recebido por atualizado na cautela ${ca.num}: "${val}"`);
+  save();toast('Recebedor salvo! Reabra a cautela para imprimir.');
+}
+function delCa(id){
+  if(!PERMS[CU.perfil].excluir){toast('Sem permissão.','red');return;}
+  if(!confirm('Excluir cautela?'))return;
+  const ca=CA.find(c=>c.id===id);
+  addLog('excluir',`Cautela excluída: ${ca?.num}`);
+  CA=CA.filter(c=>c.id!==id);save();renderCaut();toast('Removida.','red');
+}
+function abrirCaNum(n){const c=CA.find(x=>x.num===n||x.cnum===n);if(c)abrirCa(c.id);}
+function abrirCa(id){
+  const c=CA.find(x=>x.id===id);if(!c)return;
+  addLog('cautela',`Cautela visualizada/impressa: ${c.num}`);
+  save();
+  const eq=c.eq||{};
+  const im=c.tipo==='Envio Manutenção'||c.tipo==='Retorno Manutenção';
+  const fotos=(eq.fotos&&eq.fotos.length)?`<div class="cfoto">${eq.fotos.map(f=>`<img src="${f}">`).join('')}</div>`:'<span style="font-size:12px;color:#999">Nenhuma foto</span>';
+  const html=`<div class="cdoc" id="cdinner">
+    <div class="ctop">
+      <div><div class="cemp" style="font-size:11px;color:#666;font-weight:400">Departamento de TI</div><div class="cnum">Emitida: ${new Date(c.criado||c.dt).toLocaleString('pt-BR')} • Operador: ${c.operator||'—'}</div></div>
+      <div class="cright"><div class="ctipo">${c.tipo}</div><div class="cnum">Nº ${c.num}</div></div>
+    </div>
+    <div class="csec">
+      <div class="cst">📦 Dados do Equipamento</div>
+      <div class="cgrid">
+        <div class="cf"><label>Tipo</label><span>${eq.tipo||'—'}</span></div>
+        <div class="cf"><label>Número de Patrimônio</label><span>${eq.pat||'—'}</span></div>
+        <div class="cf"><label>Marca</label><span>${eq.marca||'—'}</span></div>
+        <div class="cf"><label>Modelo</label><span>${eq.mod||'—'}</span></div>
+        <div class="cf"><label>Número de Série</label><span>${eq.ser||'—'}</span></div>
+        <div class="cf"><label>Estado de Conservação</label><span>${eq.est||'—'}</span></div>
+        ${eq.chip==='Sim'?`<div class="cf"><label>Possui Chip</label><span>Sim</span></div>
+        <div class="cf"><label>Número do Chip</label><span>${eq.chipnum||'—'}</span></div>
+        <div class="cf"><label>Operadora</label><span>${eq.chipop||'—'}</span></div>`:(eq.tipo==='Celular'?`<div class="cf"><label>Possui Chip</label><span>Não</span></div>`:'')}
+      </div>
+      <div class="cf" style="margin-top:8px"><label>Acessórios</label><span>${eq.aces||'Nenhum'}</span></div>
+      <div style="margin-top:10px"><div class="cf" style="margin-bottom:4px"><label>Fotos</label></div>${fotos}</div>
+    </div>
+    ${!im?`
+    <div class="csec">
+      <div class="cst">👤 Dados do Colaborador / Destino</div>
+      <div class="cgrid3">
+        <div class="cf"><label>Nome Completo</label><span>${c.nome||'—'}</span></div>
+        <div class="cf"><label>Matrícula</label><span>${c.mat||'—'}</span></div>
+        <div class="cf"><label>Posto / Local</label><span>${c.local||'—'}</span></div>
+      </div>
+      <div style="margin-top:12px;padding:10px 14px;background:#fffbf0;border:1.5px dashed #f0a500;border-radius:8px;">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#ca6702;margin-bottom:6px;">✍️ Recebido por (preencher após entrega)</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input id="recebpor-${c.id}" type="text" value="${c.recebpor||''}" placeholder="Nome de quem efetivamente recebeu"
+            style="flex:1;min-width:180px;background:#fff;border:1.5px solid #d8d5cc;border-radius:7px;color:#1a1a2e;font-family:var(--body);font-size:13px;padding:8px 12px;outline:none;">
+          <button class="btn btn-sm np" style="background:#ca6702;color:#fff;border:none;border-radius:7px;padding:8px 14px;font-weight:700;cursor:pointer;" onclick="salvarRecebPor(${c.id})">Salvar</button>
+        </div>
+      </div>
+    </div>`:`
+    <div class="csec">
+      <div class="cst">🔧 Dados da Manutenção</div>
+      <div class="cgrid3">
+        <div class="cf"><label>Fornecedor / Técnico</label><span>${c.fornec||'—'}</span></div>
+        <div class="cf"><label>Defeito Relatado</label><span>${c.def||'—'}</span></div>
+        <div class="cf"><label>Previsão de Retorno</label><span>${c.prev?new Date(c.prev+'T00:00').toLocaleDateString('pt-BR'):'—'}</span></div>
+      </div>
+    </div>`}
+    <div class="csec">
+      <div class="cst">📝 Observações</div>
+      <div class="cobs">${c.obs||'Nenhuma observação.'}</div>
+    </div>
+    <div class="csec">
+      <div class="cst">ℹ️ Registro</div>
+      <div class="cgrid">
+        <div class="cf"><label>Data / Hora</label><span>${fmt(c.dt)}</span></div>
+        <div class="cf"><label>Responsável / Operador</label><span>${c.resp||c.operator||'—'}</span></div>
+      </div>
+    </div>
+    <div class="cassin">
+      <div class="cabox">
+        <br><br>
+        <label>${im?'Responsável TI / Autorização':'Assinatura do Colaborador / Recebedor'}</label>
+        ${!im?`<p>
+          ${c.nome?'Nome: '+c.nome:'Nome: _________________________'}<br>
+          ${c.mat?'Matrícula: '+c.mat:'Matrícula: ____________'}<br>
+          ${c.local?'Posto/Local: '+c.local+'<br>':''}
+          ${c.recebpor?'<b>Recebido por: '+c.recebpor+'</b>':''}
+        </p>`:''}
+      </div>
+      <div class="cabox">
+        <br><br>
+        <label>Assinatura – Operador Responsável</label>
+        <p>${c.resp||c.operator||'_________________________'}</p>
+      </div>
+    </div>
+    <div class="cfooter">Documento gerado por EquipControl • ${new Date().toLocaleString('pt-BR')} • Operador: ${c.operator||'—'}</div>
+  </div>`;
+  document.getElementById('cautprev').innerHTML=html;
+  document.getElementById('mcauttit').textContent=`${c.num} – ${c.tipo}`;
+  openM('mcaut');
+}
+function imprimir(){
+  const el=document.getElementById('cdinner');if(!el)return;
+  document.getElementById('parea').innerHTML=el.outerHTML;
+  window.print();
+}
+
+// ══════════════════════════════════════════
+//  MANUTENÇÃO
+// ══════════════════════════════════════════
+function renderMan(){
+  const rows=MV.filter(m=>m.tipo==='Envio Manutenção').map(m=>{
+    const ret=MV.find(x=>x.tipo==='Retorno Manutenção'&&x.eqid===m.eqid&&x.dt>m.dt);
+    return`<tr>
+      <td>${m.edesc}</td><td class="mono">${m.pat}</td>
+      <td>${m.fornec||'—'}</td><td>${m.def||'—'}</td>
+      <td class="mono">${fmt(m.dt)}</td>
+      <td class="mono">${m.prev?new Date(m.prev+'T00:00').toLocaleDateString('pt-BR'):'—'}</td>
+      <td>${ret?'<span class="badge b-green">✓ Retornou</span>':'<span class="badge b-orange">⏳ Aguardando</span>'}</td>
+      <td>${m.cnum?`<button class="btn btn-sm btn-ghost" onclick="abrirCaNum('${m.cnum}')">📋 ${m.cnum}</button>`:'—'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('mantbody').innerHTML=rows||'<tr><td colspan="8"><div class="empty"><div class="empty-icon">🔧</div>Sem registros de manutenção</div></td></tr>';
+}
+
+// ══════════════════════════════════════════
+//  USUÁRIOS
+// ══════════════════════════════════════════
+function salvarUsuario(){
+  if(!PERMS[CU.perfil].users){toast('Sem permissão.','red');return;}
+  const nome=v('unome'),login=v('ulogin'),senha=v('usenha'),perfil=v('uperfil');
+  if(!nome||!login||!senha){toast('Preencha todos os campos!','red');return;}
+  if(USERS.find(u=>u.login===login)){toast('Login já existe!','red');return;}
+  const nu={id:Date.now(),nome,login,senha,perfil,ativo:true,criado:new Date().toISOString(),ultimoAcesso:null};
+  USERS.push(nu);
+  addLog('criar',`Usuário criado: ${login} (${perfil})`);
+  save();closeM('musr');renderUsers();toast('Usuário criado!');
+  ['unome','ulogin','usenha'].forEach(i=>document.getElementById(i).value='');
+}
+function renderUsers(){
+  const p=PERMS[CU.perfil];
+  document.getElementById('usrtbody').innerHTML=USERS.map(u=>`<tr>
+    <td class="mono"><b>${u.login}</b></td>
+    <td>${u.nome}</td>
+    <td><span class="badge role-${u.perfil}">${u.perfil}</span></td>
+    <td class="mono">${u.ultimoAcesso?fmt(u.ultimoAcesso):'Nunca'}</td>
+    <td>${u.ativo?'<span class="badge b-green">Ativo</span>':'<span class="badge b-gray">Inativo</span>'}</td>
+    <td>
+      ${p.users&&u.login!==CU.login?`<div class="acts">
+        <button class="btn btn-sm btn-ghost" onclick="toggleUser(${u.id})">${u.ativo?'Desativar':'Ativar'}</button>
+        <button class="btn btn-sm btn-ghost" onclick="resetSenha(${u.id})">🔑 Resetar</button>
+        ${p.excluir&&u.login!=='admin'?`<button class="btn btn-sm btn-ghost btn-ic btn-del" style="color:var(--red);border-color:var(--red)" onclick="delUser(${u.id})" title="Excluir">🗑</button>`:''}
+      </div>`:'<span style="font-size:12px;color:var(--text3)">—</span>'}
+    </td>
+  </tr>`).join('');
+}
+function toggleUser(id){
+  const u=USERS.find(x=>x.id===id);if(!u)return;
+  u.ativo=!u.ativo;
+  addLog('editar',`Usuário ${u.ativo?'ativado':'desativado'}: ${u.login}`);
+  save();renderUsers();toast(`Usuário ${u.ativo?'ativado':'desativado'}.`);
+}
+function resetSenha(id){
+  const u=USERS.find(x=>x.id===id);if(!u)return;
+  const nova=prompt(`Nova senha para "${u.login}":`);
+  if(!nova)return;
+  u.senha=nova;
+  addLog('editar',`Senha resetada: ${u.login}`);
+  save();toast('Senha alterada!');
+}
+function delUser(id){
+  if(!confirm('Excluir usuário?'))return;
+  const u=USERS.find(x=>x.id===id);
+  addLog('excluir',`Usuário excluído: ${u?.login}`);
+  USERS=USERS.filter(x=>x.id!==id);save();renderUsers();toast('Removido.','red');
+}
+
+// ══════════════════════════════════════════
+//  LOGS
+// ══════════════════════════════════════════
+const LOG_COLORS={
+  login:'#f0fdf4',logout:'#fafafa',criar:'#eff6ff',
+  excluir:'#fff1f2',editar:'#fffbeb',movimentacao:'#f5f3ff',
+  cautela:'#f0f9ff',login_falha:'#fef2f2'
+};
+const LOG_ICONS={
+  login:'🟢',logout:'⚫',criar:'➕',excluir:'🗑️',
+  editar:'✏️',movimentacao:'↔️',cautela:'📋',login_falha:'🔴'
+};
+function renderLogs(){
+  const q=(document.getElementById('logsearch')?.value||'').toLowerCase();
+  const f=document.getElementById('logfilt')?.value||'';
+  const list=LOGS.filter(l=>{
+    const txt=[l.user,l.nome,l.acao,l.detalhe].join(' ').toLowerCase();
+    return txt.includes(q)&&(!f||l.acao.startsWith(f));
+  }).slice(0,500);
+  document.getElementById('logtbody').innerHTML=list.length?list.map((l,i)=>`<tr style="background:${LOG_COLORS[l.acao]||'#fff'}">
+    <td class="mono" style="color:var(--text3)">${LOGS.length-i}</td>
+    <td class="mono">${fmt(l.ts)}</td>
+    <td><b>${l.user}</b></td>
+    <td><span class="badge role-${l.perfil}">${l.perfil||'—'}</span></td>
+    <td>${LOG_ICONS[l.acao]||'•'} ${l.acao}</td>
+    <td style="max-width:360px;font-size:12px">${l.detalhe}</td>
+    <td class="mono" style="color:var(--text3)">${l.session||'—'}</td>
+  </tr>`).join(''):'<tr><td colspan="7"><div class="empty"><div class="empty-icon">🔍</div>Nenhum log encontrado</div></td></tr>';
+}
+function exportLogs(){
+  const csv=['#,Data/Hora,Usuário,Nome,Perfil,Ação,Detalhe,Sessão',...LOGS.map((l,i)=>`${i+1},"${fmt(l.ts)}","${l.user}","${l.nome}","${l.perfil}","${l.acao}","${l.detalhe}","${l.session||''}"`)].join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='equipcontrol-logs-'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  addLog('editar','Logs exportados em CSV');save();
+}
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function fmt(d){if(!d)return'—';return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function bSt(s){const m={Disponível:'b-green','Em Uso':'b-blue','Manutenção':'b-orange'};return`<span class="badge ${m[s]||'b-gray'}">${s}</span>`;}
+function bTipo(t){const m={Entrega:'b-blue',Devolução:'b-green','Envio Manutenção':'b-orange','Retorno Manutenção':'b-gray'};return`<span class="badge ${m[t]||'b-gray'}">${t}</span>`;}
+function icon(t){const m={Notebook:'💻',Desktop:'🖥️',Monitor:'🖥',Impressora:'🖨️',Tablet:'📱',Celular:'📱',Roteador:'📡',Switch:'🔌',Nobreak:'🔋',Outro:'📦'};return m[t]||'📦';}
+function toast(msg,type='green'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=type==='red'?'#c1121f':type==='orange'?'#ca6702':'#2d6a4f';
+  t.style.color='#fff';t.style.display='block';
+  setTimeout(()=>t.style.display='none',3200);
+}
+document.querySelectorAll('.overlay').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');});});
+
+// Enter no login já configurado nos inputs
+</script>
+</body>
+</html>

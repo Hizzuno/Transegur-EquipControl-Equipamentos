@@ -1,0 +1,13 @@
+{
+  "name": "equipcontrol-backend",
+  "version": "1.0.0",
+  "description": "EquipControl com Backend/API e Banco SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.3",
+    "better-sqlite3": "^9.6.0"
+  }
+}
