@@ -45,6 +45,10 @@ Mesmo fechando o navegador, os cadastros continuam salvos nesse banco.
 
 Para fazer backup, copie esse arquivo com o sistema fechado. Para começar do zero, feche o sistema e substitua o arquivo pelo banco vazio deste repositório.
 
+## Idealizadores e atualizações
+
+Atualizações de layout e apresentação dos dados por **Gabriel Eugênio** e **Maiara Junia**.
+
 ## Observação importante
 
 Esta versão resolve o problema de persistência dos cadastros, mas **não é segura para uso em produção**: as senhas ficam salvas em texto puro no banco e o login não é validado pelo servidor. Para uso com vários usuários reais, o próximo passo recomendado é melhorar a segurança: login pelo backend, senhas criptografadas (hash) e permissões validadas no servidor.
