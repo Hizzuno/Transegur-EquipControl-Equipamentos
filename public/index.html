@@ -2308,6 +2308,7 @@ css.textContent=`
 .pk-cubo>.pk-tampa{transform-origin:50% 0;}
 .pk-brilho,.pk-sombra{left:-80px;top:-80px;width:160px;height:160px;border-radius:50%;background:radial-gradient(closest-side,rgba(96,165,250,.65),transparent);}
 .pk-sombra{left:-60px;top:64px;width:120px;height:22px;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);}
+.pk-voando *{backdrop-filter:none!important;}
 .pk-voando .overlay{backdrop-filter:none!important;transition:none!important;}
 .pk-voando #eqtbody tr:not(.pk-chegou){animation:none!important;}
 .pk-fx{position:fixed;z-index:10001;pointer-events:none;border-radius:50%;}
@@ -2342,16 +2343,16 @@ function modelo(o,tipo){
 }
 
 /* ── Efeitos ── */
-function fx(x,y,estilo,quadros,dur){
+function fx(x,y,estilo,quadros,dur,atraso=0){
   const e=document.createElement('i');e.className='pk-fx';
-  e.style.cssText=`left:${x}px;top:${y}px;${estilo}`;document.body.appendChild(e);
-  e.animate(quadros,{duration:dur,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).onfinish=()=>e.remove();
+  e.style.cssText=`left:${x}px;top:${y}px;opacity:0;${estilo}`;document.body.appendChild(e);
+  e.animate(quadros,{duration:dur,easing:'cubic-bezier(.2,.7,.3,1)',delay:atraso,fill:'forwards'}).onfinish=()=>e.remove();
 }
-const faisca=(x,y,dx,dy,dur)=>{const c=['#93c5fd','#fde68a','#fff'][Math.random()*3|0];
-  fx(x-3,y-3,`width:6px;height:6px;background:${c}`,[{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(0)`,opacity:0}],dur);};
-const explode=(x,y,n)=>{
-  for(let k=0;k<n;k++){const a=k/n*Math.PI*2,d=55+Math.random()*55;faisca(x,y,Math.cos(a)*d,Math.sin(a)*d,600);}
-  fx(x-30,y-30,'width:60px;height:60px;border:3px solid #60a5fa',[{transform:'scale(.3)',opacity:1},{transform:'scale(2.6)',opacity:0}],550);
+const faisca=(x,y,dx,dy,dur,atraso)=>{const c=['#93c5fd','#fde68a','#fff'][Math.random()*3|0];
+  fx(x-3,y-3,`width:6px;height:6px;background:${c}`,[{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(0)`,opacity:0}],dur,atraso);};
+const explode=(x,y,n,atraso)=>{
+  for(let k=0;k<n;k++){const a=k/n*Math.PI*2,d=55+Math.random()*55;faisca(x,y,Math.cos(a)*d,Math.sin(a)*d,600,atraso);}
+  fx(x-30,y-30,'width:60px;height:60px;border:3px solid #60a5fa',[{transform:'scale(.3)',opacity:1},{transform:'scale(2.6)',opacity:0}],550,atraso);
 };
 
 const salvar=window.salvarEq;
@@ -2386,60 +2387,78 @@ function voar(eq,modal,ghost,r,rolagem){
   ['translateZ(50px)','rotateY(90deg) translateZ(50px)','rotateY(-90deg) translateZ(50px)','rotateY(180deg) translateZ(50px)','rotateX(-90deg) translateZ(50px)']
     .forEach((t,i)=>faces[i].style.transform=t);
   modelo(obj,eq.tipo);
-  for(let k=0;k<4;k++){faces[k].textContent=icon(eq.tipo);faces[k].style.cssText+=';display:grid;place-items:center;font:normal 40px/1 sans-serif';}
   cubo.style.transform=obj.style.transform='scale3d(0,0,0)';sombra.style.opacity=brilho.style.opacity=0;
   document.body.append(ghost,pk);ghost.scrollTop=rolagem;
   linha?.scrollIntoView({block:'center',behavior:'instant'});
 
   const cx=innerWidth/2,cy=innerHeight/2;
   const fim=()=>{document.querySelectorAll('#eqtbody tr.row-in').forEach(t=>t.classList.remove('row-in'));document.body.classList.remove('pk-voando');ghost.remove();pk.remove();modal.style.visibility='';if(linha)linha.style.visibility='';};
-  let antes,ms=0,a,fechou=false,rastro=0;
-  function quadro(t){
+  // curva contínua por pontos [tempo, valor]: passa por eles sem frear
+  const trilha=pts=>{
+    const d=pts.slice(1).map((q,i)=>(q[1]-pts[i][1])/(q[0]-pts[i][0]));
+    const m=pts.map((q,i)=>i&&i<d.length&&d[i-1]*d[i]>0?2/(1/d[i-1]+1/d[i]):0);
+    return t=>{
+      if(t<=pts[0][0])return pts[0][1];
+      let i=pts.findIndex(q=>q[0]>t);if(i<0)return pts[pts.length-1][1];i--;
+      const h=pts[i+1][0]-pts[i][0],u=(t-pts[i][0])/h,u2=u*u,u3=u2*u;
+      return (2*u3-3*u2+1)*pts[i][1]+(u3-2*u2+u)*h*m[i]+(3*u2-2*u3)*pts[i+1][1]+(u3-u2)*h*m[i+1];
+    };
+  };
+  const max=Math.max(1.2,Math.min(2.2,innerHeight/300));
+  const T={
+    tela:trilha([[0,0],[550,1]]),
+    caixa:trilha([[200,0],[650,1],[1100,1.15],[1750,max],[2250,1.3],[2750,0]]),
+    tombo:trilha([[900,0],[1750,-360],[2650,0]]),
+    giro:trilha([[200,-420],[700,-190],[1100,-55],[1600,40],[2150,180],[2750,325]]),
+    tampa:trilha([[750,220],[1100,90]]),
+    iy:trilha([[250,-135],[500,-112],[950,14]]),
+    is:trilha([[250,0],[480,1.1],[950,.55]]),
+    voo:trilha([[1500,0],[2700,1]])
+  };
+  const DUR=2750,N=330;
+  function tocar(){
     try{
-      ms+=Math.min(t-(antes??t),34)*1.4;antes=t; // 1,4x mais rápido, sem saltos após engasgos
-      const fase=(ini,dur)=>{const p=lim((ms-ini)/dur);return p*p*(3-2*p);};
-      const mola=(ini,dur)=>{const p=lim((ms-ini)/dur)-1;return 1+2.7*p*p*p+1.7*p*p;};
-
-      // 1. a tela se dobra para o centro
-      const g=fase(0,800),s=1-.92*g;
-      ghost.style.transform=`translate(${(cx-r.left-r.width*s/2)*g}px,${(cy-r.top-r.height*s/2)*g}px) perspective(900px) rotateX(${45*g}deg) scale(${s})`;
-      ghost.style.opacity=1-lim((ms-350)/400);
-
-      const voo=fase(1950,1050),some=fase(2780,320);
       const alvo=(linha&&linha.querySelector('.thumb,.tph'))||document.getElementById('nav-equip');
-      if(!a||ms<2000)a=alvo.getBoundingClientRect();
-      const ax=a.left+a.width/2,ay=a.top+a.height/2;
-      const bx=mix(cx,ax+90,voo),by=mix(cy,ay,voo)-Math.sin(Math.PI*voo)*170;
-      const esc=mix(1,.55,voo);
-      const x=mix(bx,ax,some),y=mix(by,ay,some);
-      pk.style.transform=`translate(${x}px,${y}px)`;
+      const a=alvo.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;
+      const pos=ms=>{
+        const voo=T.voo(ms),desceu=50*T.voo(ms+750)*(1-voo);
+        return {voo,x:mix(cx,ax,voo),y:mix(cy,ay,voo)+desceu-Math.sin(Math.PI*voo)*150};
+      };
+      // mola: balanço que vai se apagando depois de um impacto
+      const mola=(ms,t0,dur)=>ms<t0?0:Math.exp(-(ms-t0)/dur)*Math.sin((ms-t0)/52);
+      const pulso=(ms,meio,larg)=>Math.exp(-(((ms-meio)/larg)**2));
+      // todos os quadros são calculados antes; o navegador só reproduz
+      const q={ghost:[],pk:[],cubo:[],tampa:[],obj:[],sombra:[],brilho:[]};
+      for(let n=0;n<=N;n++){
+        const ms=DUR*n/N,l=lim(ms/550),g=l*l*(3-2*l),s=1-.92*g,{voo,x,y}=pos(ms),tam=T.caixa(ms),os=ms<1100?T.is(ms):0;
+        q.ghost.push({transform:`translate(${(cx-r.left-r.width*s/2)*g}px,${(cy-r.top-r.height*s/2)*g}px) perspective(900px) rotateX(${45*g}deg) scale(${s})`,opacity:1-lim((ms-300)/350)});
+        const flutua=Math.sin(ms/170)*5*lim((ms-600)/300)*(1-voo),recuo=26*pulso(ms,1500,130);
+        q.pk.push({transform:`translate3d(${x}px,${y+flutua+recuo}px,0px)`});
+        // amassa no impacto e no impulso, estica na arrancada
+        const amassa=.2*mola(ms,1100,170)+.17*pulso(ms,1500,110)-.2*pulso(ms,1800,160)+.14*mola(ms,450,150);
+        const sx=tam*(1+amassa),sy=tam*(1-amassa);
+        const inclina=Math.max(-22,Math.min(22,(pos(ms+60).x-x)*.35))+6*mola(ms,1100,220);
+        q.cubo.push({transform:`rotateZ(${inclina}deg) scale3d(${sx},${sy},${sx}) rotateX(${T.tombo(ms)}deg) rotateY(${T.giro(ms)}deg)`});
+        q.tampa.push({transform:`translateZ(-50px) rotateX(${T.tampa(ms)+22*Math.abs(mola(ms,1100,130))}deg)`});
+        q.obj.push({transform:`translateY(${T.iy(ms)}px) scale3d(${os},${os},${os}) rotateY(${-200+ms*.4}deg)`});
+        q.sombra.push({opacity:lim(tam)*(1-voo)});
+        q.brilho.push({transform:`scale(${tam})`,opacity:lim(ms/500-.4)*(1-lim((ms-2500)/250))});
+      }
       cena.style.transform='rotateX(-24deg)';
+      const els={ghost,pk,cubo,tampa,obj,sombra,brilho};
+      const anims=Object.keys(q).map(k=>els[k].animate(q[k],{duration:DUR,easing:'linear',fill:'both'}));
 
-      // 2. caixa nasce aberta; 4. abre de novo na chegada
-      const tam=mola(350,600)*esc*(1-some);
-      const aperto=Math.sin(Math.PI*lim((ms-1750)/300))*.14;
-      const giro=-30+360*fase(350,900)+360*voo;
-      cubo.style.transform=`scale3d(${tam*(1+aperto)},${tam*(1-aperto)},${tam*(1+aperto)}) rotateY(${giro}deg)`;
-      const aberta=1-fase(1450,350);
-      tampa.style.transform=`translateZ(-50px) rotateX(${90+130*aberta}deg)`;
+      explode(cx,cy-30,14,1100);
+      fx(cx-170,cy-170,'width:340px;height:340px;z-index:9999;background:radial-gradient(closest-side,rgba(147,197,253,.5),transparent)',
+        [{transform:'scale(.2)',opacity:1},{transform:'scale(1.3)',opacity:0}],900,1100);
+      const topo=pos(1700);explode(topo.x,topo.y,16,1700);
+      for(let ms=1000;ms<2700;ms+=60){
+        const {x,y}=pos(ms);
+        fx(x-22,y-22,'width:44px;height:44px;border:2px solid #93c5fd',[{transform:`scale(${T.caixa(ms)})`,opacity:.55},{transform:'scale(.2)',opacity:0}],420,ms);
+        faisca(x+(Math.random()-.5)*50,y+(Math.random()-.5)*50,(Math.random()-.5)*40,20+Math.random()*35,600,ms);
+      }
 
-      // ícone: surge girando, desce pela abertura, some fechado, sobe girando e pousa
-      const desce=fase(950,500);
-      const oy=mix(-125,14,desce),os=mola(450,500)*mix(1.15,.55,desce);
-      obj.style.visibility=ms>=1850?'hidden':'visible';
-      obj.style.transform=`translateY(${oy}px) scale3d(${os},${os},${os}) rotateY(${-30+720*fase(450,1300)}deg)`;
-
-      sombra.style.opacity=lim(tam)*(1-voo);
-      brilho.style.opacity=lim(ms/600-.5)*(1-some)*(.7+.3*Math.sin(ms/140));
-      brilho.style.transform=`scale(${esc})`;
-
-      if(!fechou&&ms>=1780){fechou=true;explode(cx,cy-30,14);
-        fx(cx-170,cy-170,'width:340px;height:340px;z-index:9999;background:repeating-conic-gradient(rgba(147,197,253,.55) 0 7deg,transparent 7deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent);mask:radial-gradient(closest-side,#000 20%,transparent)',
-          [{transform:'scale(.2) rotate(0deg)',opacity:1},{transform:'scale(1.3) rotate(80deg)',opacity:0}],900);}
-      if(voo>0&&voo<1&&ms-rastro>70){rastro=ms;
-        fx(x-22,y-22,'width:44px;height:44px;border:2px solid #93c5fd',[{transform:'scale(1)',opacity:.7},{transform:'scale(.2)',opacity:0}],380);faisca(x+(Math.random()-.5)*30,y+(Math.random()-.5)*30,(Math.random()-.5)*30,20+Math.random()*30,550);}
-
-      if(ms>=3100){
+      anims[1].onfinish=()=>{
         explode(ax,ay,18);
         fx(ax-30,ay-30,'width:60px;height:60px;background:radial-gradient(closest-side,#fff,rgba(96,165,250,0))',[{transform:'scale(.5)',opacity:1},{transform:'scale(3.5)',opacity:0}],450);
         for(let k=0;k<24;k++){
@@ -2448,16 +2467,15 @@ function voar(eq,modal,ghost,r,rolagem){
         }
         if(linha){
           const l=linha.getBoundingClientRect();
-          fx(l.left,l.top,`width:140px;height:${l.height}px;border-radius:0;background:linear-gradient(90deg,transparent,rgba(191,219,254,.6),transparent)`,[{transform:'translateX(-140px)'},{transform:`translateX(${l.width}px)`,opacity:0}],900);
+          fx(l.left,l.top,`width:140px;height:${l.height}px;border-radius:0;background:linear-gradient(90deg,transparent,rgba(191,219,254,.6),transparent)`,[{transform:'translateX(-140px)',opacity:1},{transform:`translateX(${l.width}px)`,opacity:0}],900);
           linha.querySelector('.thumb,.tph')?.animate([{transform:'scale(.2)'},{transform:'scale(1.5)',offset:.55},{transform:'none'}],{duration:500,easing:'ease-out'});
         }
         if(linha){linha.classList.remove('row-in');linha.classList.add('pk-chegou');}
-        return fim();
-      }
-      requestAnimationFrame(quadro);
+        fim();
+      };
     }catch(err){console.error(err);fim();}
   }
-  requestAnimationFrame(()=>requestAnimationFrame(quadro));
+  requestAnimationFrame(()=>requestAnimationFrame(tocar));
 }
 })();
 </script>
