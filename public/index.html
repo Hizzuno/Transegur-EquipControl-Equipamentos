@@ -1811,13 +1811,21 @@ function abrirCa(id){
     </div>
     <div class="cfooter">Documento gerado por EquipControl • ${new Date().toLocaleString('pt-BR')} • Operador: ${c.operator||'—'}</div>
   </div>`;
+  limparPrint();
   document.getElementById('cautprev').innerHTML=html;
   document.getElementById('mcauttit').textContent=`${c.num} – ${c.tipo}`;
   openM('mcaut');
 }
+function limparPrint(){const pa=document.getElementById('parea');if(pa)pa.innerHTML='';}
+window.addEventListener('afterprint',limparPrint);
 function imprimir(){
-  const el=document.getElementById('cdinner');if(!el)return;
-  document.getElementById('parea').innerHTML=el.outerHTML;
+  // sempre a cautela aberta no modal (e não uma cópia antiga que ficou na área de impressão)
+  const el=document.querySelector('#cautprev .cdoc');if(!el)return;
+  const copia=el.cloneNode(true);
+  copia.removeAttribute('id');
+  copia.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+  const pa=document.getElementById('parea');
+  pa.innerHTML='';pa.appendChild(copia);
   window.print();
 }
 
